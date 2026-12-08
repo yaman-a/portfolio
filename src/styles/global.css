@@ -38,22 +38,41 @@ body {
   /* background shapes: colour and strength */
   --shape: var(--white); --shape-o: .09; --shape-acc: var(--red); --shape-acc-o: .45;
   /* the big angled panel behind each screen */
-  --plate: #161616; --plate-edge: var(--red);
+  --plate: #2a2a2a; --plate-edge: var(--red);
 }
 body[data-mode="home"] { --dot: rgba(229, 32, 46, .3); --shape-o: .12; --shape-acc: var(--white); --shape-acc-o: .22; --plate: var(--red); --plate-edge: var(--white); }
 body[data-mode="creative"] {
-  --bg: var(--red); --ink: var(--white); --acc: var(--black); --acc-ink: var(--white); --dot: rgba(0, 0, 0, .2);
-  --shape: var(--white); --shape-o: .16; --shape-acc: var(--black); --shape-acc-o: .28;
-  --plate: #c3121e; --plate-edge: var(--black);
+  /* "Darkroom": very dark wine page, red panel with a cream edge */
+  --bg: #3a0a10; --ink: var(--white); --acc: var(--red); --acc-ink: var(--white); --dot: rgba(229, 32, 46, .28);
+  --shape: var(--white); --shape-o: .1; --shape-acc: var(--red); --shape-acc-o: .4;
+  --plate: #b3121e; --plate-edge: #f1e9da;
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  /* Scroll bar in the site's colours; space is always kept for it so screens don't shift sideways */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--black);
+}
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--red); border: 2px solid var(--black); }
+/* Keyboard highlight: scrolled fully clear of the top bar and the key legend */
+.hub-main :is(a, button), .zoom, .panel { scroll-margin: 110px 0 90px; }
 body {
   margin: 0; min-height: 100vh; overflow-x: clip;
   background: var(--bg); color: var(--ink);
   font: 17px/1.55 var(--f-body);
 }
+/* Detail pages: the page side takes the panel colour. A full-screen layer fades in
+   (opacity only) instead of repainting the whole page background each frame. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -3; pointer-events: none;
+  background: var(--plate); opacity: 0; transition: opacity .4s cubic-bezier(.2, .9, .25, 1);
+}
+body[data-view="detail"]::before { opacity: 1; }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
 /* resized images carry their pixel size as width/height: let CSS (aspect-ratio) decide the height */
@@ -65,17 +84,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
    back and forth) on their own clock. The clocks have unrelated lengths, so
    the combined motion never visibly repeats. The echo layer runs a second set
    of clocks in the opposite direction.
-   Tune it per element with these variables (set on the element or a layer):
-     --w-rot   how far it tilts        --w-sc   how much it stretches
-     --w-sk    how far it skews        --w-t    time multiplier (bigger = slower) */
-:root { --w-rot: 1.6deg; --w-sc: .035; --w-sk: 2.2deg; --w-t: 1; }
+   Two strengths: the full one for text (wob-r / wob-s / wob-k) and a tamer one
+   for cards, tiles and photos (the *-soft keyframes). To change how far they move,
+   edit those keyframes (search "@keyframes wob-"). --w-t is a time multiplier
+   (bigger = slower). The keyframes hold plain numbers, not variables, so the
+   graphics card runs them without the page recalculating styles every frame. */
+:root { --w-t: 1; --w-r: wob-r; --w-s: wob-s; --w-k: wob-k; }
 *::before, *::after {
-  --wobble: wob-r calc(.37s * var(--w-t)) ease-in-out infinite alternate,
-            wob-s calc(.29s * var(--w-t)) ease-in-out infinite alternate,
-            wob-k calc(.43s * var(--w-t)) ease-in-out infinite alternate;
-  --wobble-mirror: wob-r calc(.31s * var(--w-t)) ease-in-out -.2s infinite alternate-reverse,
-                   wob-s calc(.41s * var(--w-t)) ease-in-out -.1s infinite alternate-reverse,
-                   wob-k calc(.23s * var(--w-t)) ease-in-out -.3s infinite alternate-reverse;
+  --wobble: var(--w-r) calc(.37s * var(--w-t)) ease-in-out infinite alternate,
+            var(--w-s) calc(.29s * var(--w-t)) ease-in-out infinite alternate,
+            var(--w-k) calc(.43s * var(--w-t)) ease-in-out infinite alternate;
+  --wobble-mirror: var(--w-r) calc(.31s * var(--w-t)) ease-in-out -.2s infinite alternate-reverse,
+                   var(--w-s) calc(.41s * var(--w-t)) ease-in-out -.1s infinite alternate-reverse,
+                   var(--w-k) calc(.23s * var(--w-t)) ease-in-out -.3s infinite alternate-reverse;
 }
 [hidden] { display: none !important; }
 
@@ -86,14 +107,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: radial-gradient(circle, var(--dot) 1.6px, transparent 1.8px) 0 0 / 11px 11px;
   -webkit-mask-image: linear-gradient(115deg, #000 0 30%, transparent 70%);
   mask-image: linear-gradient(115deg, #000 0 30%, transparent 70%);
+  /* own GPU layer: the dot pattern is drawn once instead of on every transition */
+  will-change: transform; contain: strict;
 }
-.slashes::before, .slashes::after {
-  content: ''; position: absolute; right: -10vw; width: 70vw; height: 22px;
-  background: var(--acc); transform: rotate(-14deg);
-}
-.slashes::before { top: 18vh; }
-.slashes::after { top: calc(18vh + 34px); height: 6px; background: var(--ink); }
-body[data-mode="home"] .slashes::before { background: var(--white); }
 
 .bg-shape {
   position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size);
@@ -103,18 +119,24 @@ body[data-mode="home"] .slashes::before { background: var(--white); }
   will-change: transform;
 }
 .bg-shape.acc { color: var(--shape-acc); opacity: var(--shape-acc-o); }
-.bg-shape svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* each shape's starting angle sits on the svg, so the keyframes below hold plain
+   numbers only (no variables): the graphics card animates them without the page
+   recalculating styles every frame */
+.bg-shape svg { display: block; width: 100%; height: 100%; overflow: visible; rotate: var(--rot); }
 .bg-star-nest, .bg-ring { animation-name: turn; animation-duration: calc(var(--dur) * 6); animation-timing-function: linear; }
-.bg-spark { animation-name: twinkle; }
+.bg-spark { animation-name: twinkle; opacity: min(1, calc(var(--shape-o) * 1.6)); }
+.bg-spark.acc { opacity: min(1, calc(var(--shape-acc-o) * 1.6)); }
+.bg-spark svg { animation: twinkle-o var(--dur) ease-in-out var(--delay) infinite; }
 @keyframes drift {
-  0%, 100% { transform: translate(0, 0) rotate(var(--rot)); }
-  50% { transform: translate(12px, -22px) rotate(calc(var(--rot) + 14deg)); }
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(12px, -22px) rotate(14deg); }
 }
-@keyframes turn { from { transform: rotate(var(--rot)); } to { transform: rotate(calc(var(--rot) + 360deg)); } }
+@keyframes turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes twinkle {
-  0%, 100% { transform: rotate(var(--rot)) scale(.55); opacity: calc(var(--shape-o) * .4); }
-  50% { transform: rotate(calc(var(--rot) + 45deg)) scale(1); opacity: calc(var(--shape-o) * 1.6); }
+  0%, 100% { transform: rotate(0deg) scale(.55); }
+  50% { transform: rotate(45deg) scale(1); }
 }
+@keyframes twinkle-o { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @media (max-width: 700px) { .bg-shape.no-phone { display: none; } }
 
 /* ───────── Top bar ───────── */
@@ -218,13 +240,16 @@ main { min-height: 100vh; }
 .tab::before, .tab::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; background: var(--white); }
 .tab::after { z-index: -2; background: var(--acc); translate: 8px 7px; }
 .tab:hover { color: var(--acc); }
-body[data-mode="creative"] .tab:hover { color: var(--black); }
 .tab[aria-selected="true"] { color: var(--black); transform: skewX(-10deg) translateX(18px); }
 .tab[aria-selected="true"]::before { opacity: 1; animation: var(--wobble); }
 .tab[aria-selected="true"]::after { opacity: 1; animation: var(--wobble-mirror); }
-@keyframes wob-r { from { rotate: calc(var(--w-rot) * -1); } to { rotate: var(--w-rot); } }
-@keyframes wob-s { from { scale: calc(1 + var(--w-sc)) calc(1 - var(--w-sc)); } to { scale: calc(1 - var(--w-sc)) calc(1 + var(--w-sc)); } }
-@keyframes wob-k { from { transform: skewX(calc(var(--w-sk) * -1)); } to { transform: skewX(var(--w-sk)); } }
+@keyframes wob-r { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+@keyframes wob-s { from { scale: 1.035 .965; } to { scale: .965 1.035; } }
+@keyframes wob-k { from { transform: skewX(-2.2deg); } to { transform: skewX(2.2deg); } }
+/* tamer set for cards, tiles and photos */
+@keyframes wob-r-soft { from { rotate: -.8deg; } to { rotate: .8deg; } }
+@keyframes wob-s-soft { from { scale: 1.014 .986; } to { scale: .986 1.014; } }
+@keyframes wob-k-soft { from { transform: skewX(-1.1deg); } to { transform: skewX(1.1deg); } }
 
 /* Keyboard: make it obvious whether you're in the section menu or inside the section.
    (body.kb is set while using the keyboard; .zone-menu / .zone-items by app.js) */
@@ -240,7 +265,6 @@ body.kb .hub.zone-items .tab[aria-selected="true"] .tab-lock { opacity: 1; trans
   position: absolute; right: -26px; top: 50%; width: 16px; height: 24px; opacity: 0; translate: -10px -50%;
   background: var(--acc); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: opacity .15s, translate .2s var(--ease);
 }
-body[data-mode="creative"] .tab-lock { background: var(--white); }
 
 /* Slab: paper with an offset coloured shadow, cut at slight angles */
 .paper, .card, .job { position: relative; isolation: isolate; color: var(--black); }
@@ -251,7 +275,6 @@ body[data-mode="creative"] .tab-lock { background: var(--white); }
 }
 .paper::after, .card::after, .job::after { background: var(--white); }
 .paper::before, .card::before, .job::before { background: var(--acc); translate: 10px 10px; z-index: -2; }
-body[data-mode="creative"] .paper::before { background: var(--black); }
 
 .paper { padding: clamp(22px, 3vw, 36px); max-width: 760px; }
 .paper h3 { margin: 24px 0 8px; font: 800 22px var(--f-menu); text-transform: uppercase; }
@@ -264,7 +287,7 @@ body[data-mode="creative"] .paper::before { background: var(--black); }
   padding: 18px 24px 20px; text-decoration: none; transition: transform .2s var(--ease);
 }
 body:not(.kb) .card:hover, .card:focus-visible { transform: translateX(14px) rotate(-.6deg); }
-.card { --w-rot: .8deg; --w-sc: .014; --w-sk: 1.1deg; --w-t: 1.5; }  /* tamer than text */
+.card { --w-r: wob-r-soft; --w-s: wob-s-soft; --w-k: wob-k-soft; --w-t: 1.5; }  /* tamer than text */
 body:not(.kb) .card:hover::after, .card:focus-visible::after { background: var(--black); animation: var(--wobble); }
 body:not(.kb) .card:hover::before, .card:focus-visible::before { animation: var(--wobble-mirror); }
 body:not(.kb) .card:hover, .card:focus-visible { color: var(--white); }
@@ -332,7 +355,7 @@ body:not(.kb) .grid li:hover { rotate: 0deg; }
 .tile::before { z-index: -2; background: var(--black); translate: 9px 9px; }
 body:not(.kb) .tile:hover, .tile:focus-visible { transform: translate(-4px, -4px) scale(1.02); }
 /* photo frames wobble like the project cards (same settings on both layers) */
-.tile, .zoom { --w-rot: .8deg; --w-sc: .014; --w-sk: 1.1deg; --w-t: 1.5; }
+.tile, .zoom { --w-r: wob-r-soft; --w-s: wob-s-soft; --w-k: wob-k-soft; --w-t: 1.5; }
 body:not(.kb) .tile:hover::after, .tile:focus-visible::after { background: var(--black); animation: var(--wobble); }
 body:not(.kb) .tile:hover::before, .tile:focus-visible::before { background: var(--white); translate: 12px 11px; animation: var(--wobble-mirror); }
 body:not(.kb) .tile:hover .tile-cap, .tile:focus-visible .tile-cap { color: var(--white); }
@@ -369,7 +392,6 @@ body:not(.kb) .tile:hover .tile-cap, .tile:focus-visible .tile-cap { color: var(
 .meta dt { font: 600 15px var(--f-menu); text-transform: uppercase; }
 .meta dd { margin: 0; font: 800 20px var(--f-menu); }
 .detail-cover { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; rotate: 1.2deg; box-shadow: 12px 12px 0 var(--acc); }
-body[data-mode="creative"] .detail-cover { box-shadow: 12px 12px 0 var(--black); }
 .prose { grid-column: 1 / -1; font-size: 18px; }
 .prose > :first-child { margin-top: 0; }
 .prose > :last-child { margin-bottom: 0; }
@@ -469,34 +491,39 @@ body:not(.kb) .pref[aria-pressed="true"]:hover .pref-state, .pref[aria-pressed="
 /* Controls without a wobble highlight still show clearly when focused */
 .logo:focus-visible { background: var(--acc); color: var(--acc-ink); }
 .switch:focus-visible { background: var(--ink); color: var(--bg); }
-body[data-mode="creative"] .switch:focus-visible { background: var(--black); color: var(--white); }
 .back:focus-visible { background: var(--black); color: var(--white); }
 .prose a:focus-visible { background: var(--black); color: var(--white); box-shadow: 0 0 0 4px var(--black); text-decoration: none; }
 .tab:focus-visible:not([aria-selected="true"]) { color: var(--acc); }
-body[data-mode="creative"] .tab:focus-visible:not([aria-selected="true"]) { color: var(--black); }
 
-/* ───────── Plate: one big slanted panel that slides to a new spot for each kind of screen ─────────
-   body[data-view] is home, hub or detail. Only transform is animated, so it stays smooth. */
+/* ───────── Plate: one big slanted panel whose edge shifts for each kind of screen ─────────
+   body[data-view] is home, hub or detail. The edge only moves a short way; on a detail page the
+   colours on either side of it swap (a colour fade, no sliding across the screen). */
 .plate {
-  position: fixed; top: 0; left: 0; width: 200vw; height: 100vh; z-index: -1; pointer-events: none;
+  /* z-index -2: under the background shapes, so they drift across the panel too */
+  position: fixed; top: 0; left: 0; width: 200vw; height: 100vh; z-index: -2; pointer-events: none;
   background: var(--plate-edge); transform: translateX(var(--px, 52vw)) skewX(-9deg);
   transition: transform .42s cubic-bezier(.2, .9, .25, 1); will-change: transform;
 }
-.plate::after { content: ''; position: absolute; inset: 0 1.6vw; background: var(--plate); }
+/* ::before = page colour, ::after = panel colour on top; on a detail page ::after fades out (opacity only) */
+.plate::before, .plate::after { content: ''; position: absolute; inset: 0 1.6vw; }
+.plate::before { background: var(--bg); }
+.plate::after { background: var(--plate); transition: opacity .4s cubic-bezier(.2, .9, .25, 1); }
 body[data-view="home"] .plate { --px: 46vw; }
-body[data-view="detail"] .plate { --px: -176vw; }
+/* detail: edge shifts left, page side takes the panel colour and the panel takes the page colour */
+body[data-view="detail"] .plate { --px: 24vw; }
+body[data-view="detail"] .plate::after { opacity: 0; }
 
 /* ───────── Emblem: travels to each screen's .emblem-slot and morphs (app.js) ───────── */
 main { position: relative; z-index: 1; }
 .emblem {
   position: absolute; left: 0; top: 0; width: 240px; z-index: 0; pointer-events: none;
-  rotate: -10deg; filter: drop-shadow(10px 10px 0 var(--acc)); opacity: 0;
+  /* --es = scale to fit the current slot (app.js); the shadow is divided by it so it stays the same size */
+  rotate: -10deg; scale: var(--es, 1); filter: drop-shadow(calc(10px / var(--es, 1)) calc(10px / var(--es, 1)) 0 var(--acc)); opacity: 0;
   transition: opacity .2s; view-transition-name: emblem;
 }
 .emblem svg { display: block; width: 100%; height: auto; }
 .em-spin { transform-origin: 0 0; }
-body[data-mode="creative"] .emblem { filter: drop-shadow(10px 10px 0 var(--black)); }
-body[data-mode="home"] .emblem { filter: drop-shadow(12px 12px 0 var(--black)); }
+body[data-mode="home"] .emblem { filter: drop-shadow(calc(12px / var(--es, 1)) calc(12px / var(--es, 1)) 0 var(--black)); }
 
 .emblem-slot { width: min(240px, 70%); aspect-ratio: 1; margin-top: 10px; }
 .home { position: relative; }
@@ -606,7 +633,6 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 body:not(.kb) .zoom:hover, .zoom:focus-visible { transform: translate(-3px, -3px); }
 body:not(.kb) .zoom:hover::after, .zoom:focus-visible::after { opacity: 1; animation: var(--wobble); }
 body:not(.kb) .zoom:hover::before, .zoom:focus-visible::before { opacity: 1; animation: var(--wobble-mirror); }
-body[data-mode="creative"] .zoom::before { background: var(--black); }
 .zoom-cover .detail-cover { display: block; }
 
 /* ───────── Photo viewer ───────── */
@@ -665,6 +691,7 @@ body[data-mode="creative"] .zoom::before { background: var(--black); }
 .reel { margin: 0 0 30px; display: grid; gap: 14px; }
 .reel-video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--black); rotate: -.6deg; box-shadow: 12px 12px 0 var(--black); }
 .reel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.reel-video.ph { display: grid; }   /* placeholder: keep its label centred */
 .reel-title { background: var(--black); color: var(--white); padding: 4px 14px; font: 26px/1.1 var(--f-display); text-transform: uppercase; transform: skewX(-10deg); }
 .reel-bar .btn { min-height: 44px; }
 
@@ -729,3 +756,4 @@ body[data-mode="creative"] .zoom::before { background: var(--black); }
 .calm { scroll-behavior: auto; }
 .calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 .calm .bg-shape { animation: none !important; }
+.calm .bg-spark svg { animation: none !important; opacity: .62; }

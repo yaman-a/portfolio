@@ -192,9 +192,11 @@
       const slot = screen.querySelector('.emblem-slot');
       const r = slot && slot.offsetParent ? slot.getBoundingClientRect() : null;
       if (!r || !r.width) { el.style.opacity = 0; return; }
-      el.style.left = `${r.left + scrollX}px`;
-      el.style.top = `${r.top + scrollY}px`;
-      el.style.width = `${r.width}px`;
+      // The emblem keeps one size (240px) and is scaled to fit the slot, so moving
+      // between screens is a pure transform the GPU can animate on its own.
+      el.style.left = `${r.left + scrollX + (r.width - 240) / 2}px`;
+      el.style.top = `${r.top + scrollY + (r.height - 240) / 2}px`;
+      el.style.setProperty('--es', (r.width / 240).toFixed(4));
       el.style.opacity = 1;
     }
 
@@ -484,10 +486,29 @@
     const items = [...panel.querySelectorAll('.reel .btn, .filter, a.card, li:not([hidden]) > a.tile, .links a')];
     return { tabs, panel, items };
   };
-  const focusItem = (el) => {
+  /* Scrolling while you use the keyboard:
+     - the highlighted item is always fully on screen, clear of the top bar and the key legend
+       (CSS scroll-margin), and the page only moves when it has to;
+     - the top row of a list scrolls to the very top (headings in view), the bottom row to the
+       very bottom (footer in view);
+     - back on the section headings, the page returns to the top;
+     - ↑↓ scroll long pages when there's nothing to highlight in that direction. */
+  const behavior = () => (reduced ? 'auto' : 'smooth');
+  const scrollTop = () => scrollTo({ top: 0, behavior: behavior() });
+  const scrollBottom = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: behavior() });
+  const scrollStep = (dy) => scrollBy({ top: dy * Math.round(innerHeight * .45), behavior: behavior() });
+  const tallPage = () => document.documentElement.scrollHeight > innerHeight + 4;
+  const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 90 && r.top < innerHeight - 70; };
+  const focusItem = (el, list) => {
     if (!el) return;
     el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    if (list && list.length > 1) {
+      const rects = list.map((x) => x.getBoundingClientRect());
+      const r = el.getBoundingClientRect();
+      if (r.top <= Math.min(...rects.map((x) => x.top)) + 4) return scrollTop();
+      if (r.bottom >= Math.max(...rects.map((x) => x.bottom)) - 4) return scrollBottom();
+    }
+    el.scrollIntoView({ block: 'nearest', behavior: behavior() });
   };
   // Nearest item in a direction, by on-screen position
   function nearest(from, items, dx, dy) {
@@ -517,17 +538,22 @@
     else if (screen.classList.contains('detail')) {
       const zooms = screen.querySelectorAll('.zoom').length;
       const onZoom = document.activeElement?.matches?.('.zoom');
-      list = zooms ? [['←↑↓→', 'Photos']] : [];
+      list = [];
+      if (tallPage()) list.push(['↑↓', 'Scroll']);
+      if (zooms) list.push([tallPage() ? '←→' : '←↑↓→', 'Photos']);
       if (onZoom) list.push(['Enter', 'Expand']);
       list.push(['C', 'Back'], ['Q', 'Switch']);
     }
     else if (!screen.classList.contains('hub')) list = [['↑↓', 'Select'], ['Enter', 'Open']];
     else if (screen.querySelector('.hub-main').contains(document.activeElement)) {
       const on = document.activeElement;
-      list = [['←↑↓→', 'Move'], ['Enter', on.matches('.filter') ? 'Filter' : 'Open'], ['C', 'Menu'], ['Q', 'Switch']];
+      list = on.matches('.panel')
+        ? [['↑↓', 'Scroll'], ['C', 'Menu'], ['Q', 'Switch']]    // reading a section with nothing to pick
+        : [['←↑↓→', 'Move'], ['Enter', on.matches('.filter') ? 'Filter' : 'Open'], ['C', 'Menu'], ['Q', 'Switch']];
     } else {
       list = [['↑↓', 'Section']];
       if (hubParts(screen).items.length) list.push(['→', 'Browse']);
+      else if (tallPage()) list.push(['→', 'Read']);
       list.push(['Q', 'Switch'], ['C', 'Title']);
     }
     // Everywhere except inside a panel or the viewer: S Settings and ? Controls
@@ -548,7 +574,8 @@
   // Mark which zone of a hub has the keyboard: the section menu or the items
   function zone() {
     if (!current || !current.classList.contains('hub')) return;
-    current.classList.toggle('has-items', hubParts(current).items.length > 0);
+    // Sections you can enter (items to pick, or a long text to read with → ) dim while you're on the headings
+    current.classList.toggle('has-items', hubParts(current).items.length > 0 || tallPage());
     const inItems = current.querySelector('.hub-main').contains(document.activeElement);
     current.classList.toggle('zone-items', inItems);
     current.classList.toggle('zone-menu', !inItems);
@@ -582,14 +609,23 @@
     const back = k === 'Escape' || ((k === 'c' || k === 'C') && shortcuts);
 
     if (current.classList.contains('detail')) {
-      // Arrow keys move between the photos (if any); Enter opens one
+      // ↑↓ scroll the page, and step onto photos as they come into view; ← → move between photos; Enter opens one
       const zooms = [...current.querySelectorAll('.zoom')];
       const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-      if (dir && zooms.length) {
+      const on = zooms.includes(document.activeElement) ? document.activeElement : null;
+      if (dir && dir[0] === 0) {
         e.preventDefault();
-        const on = document.activeElement;
-        if (!zooms.includes(on)) focusItem(zooms[0]);
-        else { const n = nearest(on, zooms, ...dir); if (n) focusItem(n); }
+        const seen = zooms.filter(inView);
+        const n = on && inView(on) ? nearest(on, zooms, ...dir) : (dir[1] > 0 ? seen[0] : seen[seen.length - 1]);
+        if (n && inView(n)) focusItem(n, zooms);
+        else {
+          if (on) document.activeElement.blur();
+          scrollStep(dir[1]);
+        }
+      } else if (dir && zooms.length) {
+        e.preventDefault();
+        if (!on) focusItem(zooms.find(inView) || zooms[0], zooms);
+        else { const n = nearest(on, zooms, ...dir); if (n) focusItem(n, zooms); }
       } else if (back || k === 'Backspace' || (k === 'ArrowLeft' && !zooms.length)) {
         e.preventDefault();
         location.hash = current.querySelector('.back').getAttribute('href').slice(1);
@@ -609,7 +645,14 @@
         n.focus({ preventScroll: true });
       } else if (k === 'ArrowRight' || (k === 'Enter' && (!e.target.closest('a, button') || e.target.matches('[role="tab"]')))) {
         e.preventDefault();
-        if (items[0]) { Sound.play('ok'); focusItem(items[0]); }
+        const panel = current.querySelector('.panel:not([hidden])');
+        if (items[0]) { Sound.play('ok'); focusItem(items[0], items); }
+        else if (tallPage()) {
+          Sound.play('ok');
+          panel.tabIndex = -1;
+          panel.focus({ preventScroll: true });
+          panel.addEventListener('blur', () => panel.removeAttribute('tabindex'), { once: true });
+        }   // nothing to pick: read it with ↑↓
       } else if (back) {
         location.hash = 'home';
       }
@@ -619,11 +662,13 @@
     if (dir) {
       e.preventDefault();
       const next = nearest(document.activeElement, items, ...dir);
-      if (next) focusItem(next);
-      else if (k === 'ArrowLeft') { Sound.play('back'); selTab.focus({ preventScroll: true }); }
+      if (next) focusItem(next, items);
+      else if (k === 'ArrowLeft') { Sound.play('back'); selTab.focus({ preventScroll: true }); scrollTop(); }
+      else if (dir[0] === 0) scrollStep(dir[1]);   // nothing further that way: scroll instead
     } else if (back) {
       Sound.play('back');
       selTab.focus({ preventScroll: true });
+      scrollTop();
     }
   });
 
@@ -631,7 +676,7 @@
   for (const list of document.querySelectorAll('.tabs')) {
     const tabs = [...list.querySelectorAll('[data-tab]')];
     const hub = list.closest('.hub');
-    const open = (tab, animate) => {
+    const open = (tab, animate, byKeys) => {
       if (animate && tab.getAttribute('aria-selected') === 'true') return;
       tabs.forEach((t) => {
         const on = t === tab;
@@ -641,9 +686,9 @@
         panel.hidden = !on;
         if (on && animate) replay(panel, 'enter', 1000, true);
       });
-      if (animate) { Sound.play('ok'); setStamp(hub); hints(hub); zone(); announce(hub); }
+      if (animate) { Sound.play(byKeys ? 'move' : 'ok'); scrollTop(); setStamp(hub); hints(hub); zone(); announce(hub); }
     };
-    tabs.forEach((t) => t.addEventListener('click', () => open(t, true)));
+    tabs.forEach((t) => t.addEventListener('click', (e) => open(t, true, e.detail === 0 && usingKeys)));
     open(tabs[0], false);
   }
 
