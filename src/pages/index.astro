@@ -52,6 +52,9 @@ const year = new Date().getFullYear();
 </head>
 <body data-mode="home">
   <Backdrop />
+  <!-- The angled panel and the emblem stay on screen and reshape as you move between screens -->
+  <div class="plate" aria-hidden="true"></div>
+  <Emblem />
 
   <header class="topbar">
     <a class="logo" href="#home" aria-label="Back to title screen"><span>{id.name}</span></a>
@@ -64,7 +67,6 @@ const year = new Date().getFullYear();
   <main>
     <!-- ═════════ TITLE SCREEN ═════════ -->
     <section class="screen home" data-screen="home" data-mode="home">
-      <div class="plate" aria-hidden="true"></div>
       <div class="home-title">
         <Ransom text={id.name} size="xl" tag="h1" />
         <p class="tagline"><span>{id.tagline}</span></p>
@@ -81,11 +83,11 @@ const year = new Date().getFullYear();
         </a>
         <p class="home-hint">Use ↑ ↓ and Enter, or click</p>
       </nav>
+      <div class="emblem-slot emblem-slot-home" aria-hidden="true"></div>
     </section>
 
     <!-- ═════════ ENGINEERING HUB ═════════ -->
     <section class="screen hub" data-screen="engineering" data-mode="engineering">
-      <div class="plate" aria-hidden="true"></div>
       <div class="hub-side">
         <Ransom text="Engineering" size="lg" tag="h2" seed={2} />
         <p class="hub-headline">{eng.headline}</p>
@@ -95,7 +97,7 @@ const year = new Date().getFullYear();
           <button role="tab" class="tab" data-tab="eng-skills" aria-selected="false">Skills</button>
           <button role="tab" class="tab" data-tab="eng-about" aria-selected="false">About</button>
         </div>
-        <Emblem kind="engineering" />
+        <div class="emblem-slot" aria-hidden="true"></div>
       </div>
       <div class="hub-main">
         <div class="panel" role="tabpanel" data-panel="eng-projects">
@@ -149,7 +151,6 @@ const year = new Date().getFullYear();
 
     <!-- ═════════ CREATIVE HUB ═════════ -->
     <section class="screen hub" data-screen="creative" data-mode="creative">
-      <div class="plate" aria-hidden="true"></div>
       <div class="hub-side">
         <Ransom text="Creative" size="lg" tag="h2" seed={5} />
         <p class="hub-headline">{cre.headline}</p>
@@ -157,7 +158,7 @@ const year = new Date().getFullYear();
           <button role="tab" class="tab" data-tab="cre-works" aria-selected="true">Works</button>
           <button role="tab" class="tab" data-tab="cre-about" aria-selected="false">About</button>
         </div>
-        <Emblem kind="creative" />
+        <div class="emblem-slot" aria-hidden="true"></div>
       </div>
       <div class="hub-main">
         <div class="panel" role="tabpanel" data-panel="cre-works">
@@ -198,8 +199,8 @@ const year = new Date().getFullYear();
     <!-- ═════════ PROJECT DETAIL SCREENS ═════════ -->
     {projects.map((p, i) => (
       <section class="screen detail" data-screen={`engineering-${p.id}`} data-mode="engineering" data-label="Project">
-        <div class="plate plate-alt" aria-hidden="true"></div>
         <a class="back" href="#engineering">Back</a>
+        <div class="emblem-slot emblem-slot-detail" aria-hidden="true"></div>
         <div class="detail-head">
           <Ransom text={p.data.title} size="lg" tag="h2" seed={i} />
           <p class="detail-sum">{p.data.summary}</p>
@@ -218,8 +219,8 @@ const year = new Date().getFullYear();
     <!-- ═════════ CREATIVE DETAIL SCREENS ═════════ -->
     {works.map((w, i) => (
       <section class="screen detail" data-screen={`creative-${w.id}`} data-mode="creative" data-label="Work">
-        <div class="plate plate-alt" aria-hidden="true"></div>
         <a class="back" href="#creative">Back</a>
+        <div class="emblem-slot emblem-slot-detail" aria-hidden="true"></div>
         <div class="detail-head">
           <Ransom text={w.data.title} size="lg" tag="h2" seed={i + 3} />
           <p class="detail-sum">{w.data.summary}</p>
@@ -248,9 +249,8 @@ const year = new Date().getFullYear();
 
   <footer class="foot">© {year} {id.name} · {id.location}</footer>
 
-  <!-- Section stamp (bottom right) and the shard sweep between portfolios -->
+  <!-- Section stamp (bottom right, set by app.js) -->
   <div class="stamp" aria-hidden="true"><span class="stamp-sub"></span><span class="stamp-main"></span></div>
-  <div class="wipe" aria-hidden="true"><i class="shard s-red"></i><i class="shard s-white"></i><i class="shard s-black"></i></div>
   <script is:inline set:html={appJs}></script>
 </body>
 </html>
