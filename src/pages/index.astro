@@ -44,6 +44,8 @@ const shareImg = pageUrl ? new URL('og.png', pageUrl).href : 'og.png';
 const shareTitle = `${id.name} | Portfolio`;
 // Showreel slot on the Creative side (a placeholder until creative.showreel.src is set; false hides it)
 const reel = cre.showreel === false ? null : (cre.showreel ?? {});
+// About text: a blank line starts a new paragraph, a single line break stays a line break
+const paras = (t: string = '') => String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
 // Background music (optional, off until the visitor switches it on in Settings)
 const music = id.music || '';
 // Gallery entries can be a path or { src, alt }
@@ -238,7 +240,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         </div>
         <div class="panel" role="tabpanel" id="panel-eng-about" aria-labelledby="tab-eng-about" data-panel="eng-about" hidden>
           <div class="paper">
-            <p class="lead">{eng.about}</p>
+            {paras(eng.about).map((lines) => <p class="lead">{lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>)}
             <p class="links">
               {eng.resume && <a class="btn" href={eng.resume} download>Download résumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>}
               <a class="btn" href={`mailto:${id.email}`}>{id.email}</a>
@@ -299,7 +301,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         </div>
         <div class="panel" role="tabpanel" id="panel-cre-about" aria-labelledby="tab-cre-about" data-panel="cre-about" hidden>
           <div class="paper">
-            <p class="lead">{cre.about}</p>
+            {paras(cre.about).map((lines) => <p class="lead">{lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>)}
             {cre.services?.length > 0 && <><h3>What I shoot</h3><p class="chips">{cre.services.map((s: string) => <span class="chip">{s}</span>)}</p></>}
             {cre.gear?.length > 0 && <><h3>Kit</h3><p class="chips">{cre.gear.map((s: string) => <span class="chip">{s}</span>)}</p></>}
             <p class="links">

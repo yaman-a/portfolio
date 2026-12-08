@@ -18,24 +18,32 @@ identity:
 
 engineering:
   menuLabel: "Engineer"
-  headline: "I build things that work."            # PLACEHOLDER
-  about: >-
-    PLACEHOLDER. Two or three sentences about you as an engineer: what you
-    studied, what you like building, and what kind of work you are looking for.
-  resume: ""                        # e.g. "resume.pdf" placed in /public
-  skills:                           # PLACEHOLDER groups: rename and refill
+  headline: "Personal + Uni Projects"
+  about: |
+    I'm a 5th year Computer Science and Electrical and Electronic Engineering Student at Adelaide University, majoring in AI and Cybersecurity respectively.
+    
+    I have a strong interest in FPGAs and Hardware, Radio Frequencies (RF), Computer Vision and Machine Learning, and a great love for creating and combining all my different interests :)
+
+  resume: "resume.pdf"                        # e.g. "resume.pdf" placed in /public
+  skills:                        
     - group: "Languages"
-      items: ["Python", "TypeScript", "C++", "SQL"]
+      items: ["C/C++", "Python", "JavaScript", "Bash", "MATLAB"]
+    - group: "Hardware & HDL"
+      items: ["SystemVerilog", "Verilog", "Vivado", "Verilator"]
     - group: "Frameworks"
-      items: ["React", "Node.js", "FastAPI"]
+      items: ["React", "Node.js", "FastAPI", "OpenCV", "PyTorch"]
     - group: "Tools"
-      items: ["Git", "Docker", "Linux", "AWS"]
+      items: ["Git", "Docker", "Linux", "CMake"]
+    - group: "Lab"
+      items: ["Oscilloscope", "Signal Generator"]
 
 creative:
   menuLabel: "Creator"
-  headline: "I chase light and tell stories."      # PLACEHOLDER
-  about: >-
-    PLACEHOLDER. Two or three sentences about your photography and filmmaking:
-    what you shoot, your style, and what you are open to collaborating on.
-  services: ["Portraits", "Events", "Short film", "Music videos", "Editing & color"]  # PLACEHOLDER
-  gear: ["Camera body", "Favorite lens", "Editing software"]                          # PLACEHOLDER
+  headline: "Some of my personal work"
+  about: |
+    Photograph and Filmmaking are two hobbies that I've had since high school. They were offered as courses in my time, and it's something that I've always enjoyed in my spare time.
+    I mainly do landscape and scenery, portraits, and short films, but I always just do what I find interesting and fun :)
+    I also hold a Certificate III in Screen and Media from Thebarton Senior College
+  showreel: false
+  services: ["Portraits", "Events", "Short film", "Landscape Photography", "Editing & color"]  
+  gear: ["Sony ZV-E10", "Nikon D3400", "Fujica st605n"]                          

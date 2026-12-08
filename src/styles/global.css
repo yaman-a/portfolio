@@ -254,6 +254,7 @@ body[data-mode="creative"] .paper::before { background: var(--black); }
 .paper { padding: clamp(22px, 3vw, 36px); max-width: 760px; }
 .paper h3 { margin: 24px 0 8px; font: 800 22px var(--f-menu); text-transform: uppercase; }
 .lead { margin: 0; font-size: 20px; line-height: 1.5; }
+.lead + .lead { margin-top: .8em; }
 
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
 .card {

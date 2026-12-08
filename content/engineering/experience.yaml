@@ -1,19 +1,11 @@
 # One entry per job, internship or research role. Newest first.
 # Every entry needs a unique id (any short word).
-- id: job-two
-  role: "Software Engineer"          # PLACEHOLDER
-  org: "Company Name"
-  start: "2025"
-  end: "Present"
-  location: "City"
-  points:
-    - "PLACEHOLDER: what you built and the impact it had."
-    - "PLACEHOLDER: a second highlight, with a number if you have one."
 - id: job-one
-  role: "Engineering Intern"         # PLACEHOLDER
-  org: "Another Company"
-  start: "2024"
-  end: "2024"
-  location: "City"
+  role: "Computational Research Intern"
+  org: "School of Chemical Engineering, University of Adelaide"
+  start: "Jan 2025"
+  end: "Mar 2025"
+  location: "Adelaide, South Australia"
   points:
-    - "PLACEHOLDER: one thing you shipped or learned."
+    - "Benchmarked matrix diagonalisation algorithms (SciPy eigsh, NumPy eigh, Pybind11 Eigen) for quantum system simulations in Python and C++, finding SciPy eigsh up to ~48x faster than NumPy eigh at large matrix dimensions."
+    - "Built CMake and pybind11 pipelines to integrate C++ modules into Python workflows, validating results against NumPy/SciPy baselines for correctness and reproducibility."
