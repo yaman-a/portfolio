@@ -8,6 +8,16 @@
 
   Change the three colours below to re-theme the whole site.
 */
+/* Fonts ship with the site (public/fonts, SIL Open Font License), so they are
+   ready instantly and never swap in mid-animation. Latin characters only. */
+@font-face { font-family: 'Anton'; src: url('fonts/anton.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Archivo Black'; src: url('fonts/archivo-black.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/barlow-condensed-600.woff2') format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/barlow-condensed-800.woff2') format('woff2'); font-weight: 800; font-display: block; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/barlow-condensed-800-italic.woff2') format('woff2'); font-weight: 800; font-style: italic; font-display: block; }
+@font-face { font-family: 'Barlow'; src: url('fonts/barlow-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('fonts/barlow-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+
 :root {
   --red: #e5202e;
   --black: #0b0b0b;
@@ -43,12 +53,28 @@ body {
   margin: 0; min-height: 100vh; overflow-x: clip;
   background: var(--bg); color: var(--ink);
   font: 17px/1.55 var(--f-body);
-  transition: background-color .3s;
 }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+/* No dashed focus ring: every control shows the wobbling highlight instead (see --wob). */
+:focus-visible { outline: none; }
+/* Highlight wobble: tilt, stretch and skew each sway smoothly (ease-in-out,
+   back and forth) on their own clock. The clocks have unrelated lengths, so
+   the combined motion never visibly repeats. The echo layer runs a second set
+   of clocks in the opposite direction.
+   Tune it per element with these variables (set on the element or a layer):
+     --w-rot   how far it tilts        --w-sc   how much it stretches
+     --w-sk    how far it skews        --w-t    time multiplier (bigger = slower) */
+:root { --w-rot: 1.6deg; --w-sc: .035; --w-sk: 2.2deg; --w-t: 1; }
+*::before, *::after {
+  --wobble: wob-r calc(.37s * var(--w-t)) ease-in-out infinite alternate,
+            wob-s calc(.29s * var(--w-t)) ease-in-out infinite alternate,
+            wob-k calc(.43s * var(--w-t)) ease-in-out infinite alternate;
+  --wobble-mirror: wob-r calc(.31s * var(--w-t)) ease-in-out -.2s infinite alternate-reverse,
+                   wob-s calc(.41s * var(--w-t)) ease-in-out -.1s infinite alternate-reverse,
+                   wob-k calc(.23s * var(--w-t)) ease-in-out -.3s infinite alternate-reverse;
+}
 [hidden] { display: none !important; }
 
 /* ───────── Background (shapes come from src/components/Backdrop.astro) ───────── */
@@ -72,7 +98,7 @@ body[data-mode="home"] .slashes::before { background: var(--white); }
   margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   color: var(--shape); opacity: var(--shape-o);
   animation: drift var(--dur) ease-in-out var(--delay) infinite;
-  transition: color .4s, opacity .4s;
+  will-change: transform;
 }
 .bg-shape.acc { color: var(--shape-acc); opacity: var(--shape-acc-o); }
 .bg-shape svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -87,7 +113,7 @@ body[data-mode="home"] .slashes::before { background: var(--white); }
   0%, 100% { transform: rotate(var(--rot)) scale(.55); opacity: calc(var(--shape-o) * .4); }
   50% { transform: rotate(calc(var(--rot) + 45deg)) scale(1); opacity: calc(var(--shape-o) * 1.6); }
 }
-@media (max-width: 700px) { .bg-shape:nth-of-type(n+16) { display: none; } }
+@media (max-width: 700px) { .bg-shape.no-phone { display: none; } }
 
 /* ───────── Top bar ───────── */
 .topbar {
@@ -100,14 +126,15 @@ body[data-mode="home"] .slashes::before { background: var(--white); }
   background: var(--ink); color: var(--bg); padding: 8px 16px 10px;
   clip-path: polygon(4% 0, 100% 8%, 96% 100%, 0 90%); transition: transform .2s var(--ease);
 }
-.logo:hover { transform: rotate(-3deg) scale(1.05); }
+.logo:hover, .logo:focus-visible { transform: rotate(-3deg) scale(1.05); }
 .switch {
   display: flex; align-items: center; gap: 10px; border: 0; padding: 10px 22px 10px 14px;
   background: var(--acc); color: var(--acc-ink);
   font: 800 22px/1 var(--f-menu); text-transform: uppercase;
   clip-path: polygon(0 10%, 100% 0, 94% 100%, 5% 88%); transition: transform .2s var(--ease);
 }
-.switch:hover { transform: translateX(-4px) rotate(-2deg) scale(1.06); }
+.switch:hover, .switch:focus-visible { transform: translateX(-4px) rotate(-2deg) scale(1.06); }
+.switch-to::before { content: 'Switch to '; }
 .switch-k { font-family: var(--f-block); background: var(--acc-ink); color: var(--acc); padding: 3px 7px; font-size: 16px; rotate: -8deg; }
 body[data-mode="home"] .logo, body[data-mode="home"] .switch { visibility: hidden; }
 body[data-mode="creative"] .switch { background: var(--white); color: var(--black); }
@@ -138,6 +165,10 @@ main { min-height: 100vh; }
 
 /* ───────── Title screen ───────── */
 .home { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: 100vh; padding-top: 48px; }
+/* The name shrinks to fit its column: words wrap onto new lines, and the
+   longest word (--longest letters, set by Ransom) never runs past the edge. */
+.home-title { container-type: inline-size; }
+.home-title .ransom-xl { font-size: min(clamp(54px, 10vw, 150px), 100cqi / (var(--longest) * .82)); }
 .tagline { margin: 28px 0 0; }
 .tagline span {
   display: inline-block; background: var(--white); color: var(--black); padding: 8px 18px;
@@ -147,22 +178,28 @@ main { min-height: 100vh; }
 .home-menu { display: grid; gap: 18px; justify-items: start; }
 .home-ask { margin: 0 0 4px; font: 800 italic 24px var(--f-menu); color: var(--white); background: var(--black); padding: 2px 12px; rotate: -3deg; }
 .pick {
-  position: relative; display: grid; text-decoration: none; padding: 10px 40px 14px 28px;
-  background: var(--white); color: var(--black); transform: skewX(-10deg);
-  clip-path: polygon(0 6%, 100% 0, 97% 100%, 2% 92%);
-  transition: transform .22s var(--ease), background .15s, color .15s;
+  position: relative; isolation: isolate; display: grid; text-decoration: none; padding: 10px 40px 14px 28px;
+  color: var(--black); transform: skewX(-10deg); transition: transform .16s var(--ease), color .1s;
 }
+/* Highlight = two shapes: the main one (::before) and an offset echo (::after).
+   While selected they wobble in mirror image of each other. */
+.pick::before, .pick::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--white);
+  clip-path: polygon(0 6%, 100% 0, 97% 100%, 2% 92%);
+}
+.pick::after { z-index: -2; background: var(--white); translate: 12px 9px; opacity: 0; }
 .pick-label { font: clamp(46px, 7vw, 92px)/.95 var(--f-display); text-transform: uppercase; }
 .pick-sub { font: 600 18px/1.2 var(--f-menu); text-transform: uppercase; }
 .pick.sel, .pick:focus-visible {
-  background: var(--black); color: var(--white); transform: skewX(-10deg) translateX(26px) rotate(-2deg);
-  animation: jolt .35s var(--ease);
+  color: var(--white); transform: skewX(-10deg) translateX(26px) rotate(-2deg);
+  animation: jolt .3s var(--ease);
 }
-.pick.sel::before {
+.pick.sel::before, .pick:focus-visible::before { background: var(--black); animation: var(--wobble); }
+.pick.sel::after, .pick:focus-visible::after { opacity: 1; animation: var(--wobble-mirror); }
+.pick.sel .pick-label::before {
   content: ''; position: absolute; left: 6px; top: 50%; width: 14px; height: 22px; translate: 0 -50%;
   background: var(--white); clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-.home-hint { margin: 6px 0 0; font: 600 15px var(--f-menu); opacity: .75; }
 @keyframes jolt { 0% { translate: -14px 0; } 40% { translate: 6px -3px; } 70% { translate: -2px 1px; } 100% { translate: 0; } }
 
 /* ───────── Hubs ───────── */
@@ -172,16 +209,36 @@ main { min-height: 100vh; }
 .hub-headline { margin: 0; font: 800 italic 22px/1.2 var(--f-menu); }
 .tabs { display: grid; gap: 8px; justify-items: start; }
 .tab {
-  border: 0; background: transparent; padding: 6px 26px 8px 16px;
+  position: relative; isolation: isolate; border: 0; background: transparent; padding: 6px 26px 8px 16px;
   font: 800 clamp(30px, 3.2vw, 42px)/1 var(--f-menu); text-transform: uppercase; color: var(--ink);
-  transform: skewX(-10deg); transition: transform .2s var(--ease), background .15s, color .15s;
+  transform: skewX(-10deg); transition: transform .16s var(--ease), color .1s;
 }
+.tab::before, .tab::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; background: var(--white); }
+.tab::after { z-index: -2; background: var(--acc); translate: 8px 7px; }
 .tab:hover { color: var(--acc); }
 body[data-mode="creative"] .tab:hover { color: var(--black); }
-.tab[aria-selected="true"] {
-  background: var(--white); color: var(--black); transform: skewX(-10deg) translateX(18px);
-  box-shadow: 7px 7px 0 var(--acc);
+.tab[aria-selected="true"] { color: var(--black); transform: skewX(-10deg) translateX(18px); }
+.tab[aria-selected="true"]::before { opacity: 1; animation: var(--wobble); }
+.tab[aria-selected="true"]::after { opacity: 1; animation: var(--wobble-mirror); }
+@keyframes wob-r { from { rotate: calc(var(--w-rot) * -1); } to { rotate: var(--w-rot); } }
+@keyframes wob-s { from { scale: calc(1 + var(--w-sc)) calc(1 - var(--w-sc)); } to { scale: calc(1 - var(--w-sc)) calc(1 + var(--w-sc)); } }
+@keyframes wob-k { from { transform: skewX(calc(var(--w-sk) * -1)); } to { transform: skewX(var(--w-sk)); } }
+
+/* Keyboard: make it obvious whether you're in the section menu or inside the section.
+   (body.kb is set while using the keyboard; .zone-menu / .zone-items by app.js) */
+.hub-main { transition: filter .15s; }
+.tab { transition: opacity .15s, transform .16s var(--ease), color .1s; }
+body.kb .hub.zone-menu.has-items .hub-main { filter: brightness(.45) saturate(.7); }
+body.kb .hub.zone-items .tab:not([aria-selected="true"]) { opacity: .3; }
+/* the chosen section "locks": it stops wobbling and points at the content */
+body.kb .hub.zone-items .tab[aria-selected="true"]::before,
+body.kb .hub.zone-items .tab[aria-selected="true"]::after { animation: none; }
+body.kb .hub.zone-items .tab[aria-selected="true"] .tab-lock { opacity: 1; translate: 0 -50%; }
+.tab-lock {
+  position: absolute; right: -26px; top: 50%; width: 16px; height: 24px; opacity: 0; translate: -10px -50%;
+  background: var(--acc); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: opacity .15s, translate .2s var(--ease);
 }
+body[data-mode="creative"] .tab-lock { background: var(--white); }
 
 /* Slab: paper with an offset coloured shadow, cut at slight angles */
 .paper, .card, .job { position: relative; isolation: isolate; color: var(--black); }
@@ -203,18 +260,20 @@ body[data-mode="creative"] .paper::before { background: var(--black); }
   display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 18px; row-gap: 4px;
   padding: 18px 24px 20px; text-decoration: none; transition: transform .2s var(--ease);
 }
-.card:hover, .card:focus-visible { transform: translateX(14px) rotate(-.6deg); }
-.card:hover::after, .card:focus-visible::after { background: var(--black); }
-.card:hover, .card:focus-visible { color: var(--white); }
+body:not(.kb) .card:hover, .card:focus-visible { transform: translateX(14px) rotate(-.6deg); }
+.card { --w-rot: .8deg; --w-sc: .014; --w-sk: 1.1deg; --w-t: 1.5; }  /* tamer than text */
+body:not(.kb) .card:hover::after, .card:focus-visible::after { background: var(--black); animation: var(--wobble); }
+body:not(.kb) .card:hover::before, .card:focus-visible::before { animation: var(--wobble-mirror); }
+body:not(.kb) .card:hover, .card:focus-visible { color: var(--white); }
 .card-year { grid-row: span 3; font: 44px/1 var(--f-display); color: var(--red); }
-.card-title { font: 34px/1.05 var(--f-display); text-transform: uppercase; }
+.card-title { margin: 0; font: 34px/1.05 var(--f-display); text-transform: uppercase; }
 .card-sum { font-size: 17px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
 .chip {
   display: inline-block; background: var(--black); color: var(--white); padding: 2px 12px 3px;
   font: 600 16px/1.3 var(--f-menu); transform: skewX(-10deg);
 }
-.card:hover .chip { background: var(--red); }
+body:not(.kb) .card:hover .chip, .card:focus-visible .chip { background: var(--red); }
 
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
 .job { padding: 20px 26px; max-width: 760px; }
@@ -234,30 +293,41 @@ body[data-mode="creative"] .paper::before { background: var(--black); }
 body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
 
 .links { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; }
-.btn {
-  display: inline-block; text-decoration: none; background: var(--red); color: var(--white);
-  padding: 8px 18px 9px; font: 800 19px/1.2 var(--f-menu); text-transform: uppercase;
-  transform: skewX(-10deg); box-shadow: 5px 5px 0 var(--black); transition: transform .15s var(--ease), box-shadow .15s;
-  overflow-wrap: anywhere;
+/* Buttons and filters: a face (::after) and an offset shadow (::before) that both wobble when selected */
+.btn, .filter {
+  position: relative; isolation: isolate; display: inline-block; text-decoration: none; border: 0; background: none;
+  --face: var(--red); --face-ink: var(--white); --shade: var(--black);
+  color: var(--face-ink); padding: 8px 18px 9px; font: 800 19px/1.2 var(--f-menu); text-transform: uppercase;
+  transform: skewX(-10deg); transition: transform .15s var(--ease), color .1s; overflow-wrap: anywhere;
 }
-.btn:hover { transform: skewX(-10deg) translate(-2px, -2px); box-shadow: 8px 8px 0 var(--black); }
-.btn.ghost { background: var(--white); color: var(--black); }
+.btn::before, .btn::after, .filter::before, .filter::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--face); }
+.btn::before, .filter::before { z-index: -2; background: var(--shade); translate: 5px 5px; }
+.btn.ghost { --face: var(--white); --face-ink: var(--black); }
+body:not(.kb) .btn:hover, .btn:focus-visible, body:not(.kb) .filter:hover, .filter:focus-visible { transform: skewX(-10deg) translate(-2px, -2px); color: var(--white); }
+body:not(.kb) .btn:hover::after, .btn:focus-visible::after, body:not(.kb) .filter:hover::after, .filter:focus-visible::after { background: var(--black); animation: var(--wobble); }
+body:not(.kb) .btn:hover::before, .btn:focus-visible::before, body:not(.kb) .filter:hover::before, .filter:focus-visible::before { background: var(--red); translate: 7px 6px; animation: var(--wobble-mirror); }
 
 /* ───────── Creative grid ───────── */
 .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
-.filter {
-  border: 0; padding: 6px 18px 7px; background: var(--black); color: var(--white);
-  font: 800 20px var(--f-menu); text-transform: uppercase; transform: skewX(-10deg);
-}
-.filter[aria-pressed="true"] { background: var(--white); color: var(--black); box-shadow: 5px 5px 0 var(--black); }
+.filter { --face: var(--black); --shade: transparent; padding: 6px 18px 7px; font-size: 20px; min-height: 44px; }
+.filter[aria-pressed="true"] { --face: var(--white); --face-ink: var(--black); --shade: var(--black); }
+body:not(.kb) .filter:hover::before, .filter:focus-visible::before { background: var(--white); }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 30px 26px; }
 .grid li { rotate: var(--tilt); transition: rotate .25s var(--ease); }
-.grid li:hover { rotate: 0deg; }
-.tile { display: block; position: relative; text-decoration: none; background: var(--white); padding: 10px 10px 0; box-shadow: 9px 9px 0 var(--black); transition: transform .2s var(--ease), box-shadow .2s; }
-.tile:hover, .tile:focus-visible { transform: translate(-4px, -4px) scale(1.02); box-shadow: 14px 14px 0 var(--black); }
+body:not(.kb) .grid li:hover { rotate: 0deg; }
+.tile { display: block; position: relative; isolation: isolate; text-decoration: none; padding: 10px 10px 0; transition: transform .2s var(--ease); }
+/* frame (::after) and shadow (::before); selected = black frame, white echo, both wobbling */
+.tile::before, .tile::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--white); }
+.tile::before { z-index: -2; background: var(--black); translate: 9px 9px; }
+body:not(.kb) .tile:hover, .tile:focus-visible { transform: translate(-4px, -4px) scale(1.02); }
+/* photo frames wobble like the project cards (same settings on both layers) */
+.tile, .zoom { --w-rot: .8deg; --w-sc: .014; --w-sk: 1.1deg; --w-t: 1.5; }
+body:not(.kb) .tile:hover::after, .tile:focus-visible::after { background: var(--black); animation: var(--wobble); }
+body:not(.kb) .tile:hover::before, .tile:focus-visible::before { background: var(--white); translate: 12px 11px; animation: var(--wobble-mirror); }
+body:not(.kb) .tile:hover .tile-cap, .tile:focus-visible .tile-cap { color: var(--white); }
 .tile .visual { aspect-ratio: 4 / 5; width: 100%; object-fit: cover; }
 .tile-cap { display: grid; padding: 10px 4px 12px; color: var(--black); }
-.tile-title { font: 28px/1.05 var(--f-display); text-transform: uppercase; }
+.tile-title { margin: 0; font: 28px/1.05 var(--f-display); text-transform: uppercase; }
 .tile-meta { font: 600 16px var(--f-menu); text-transform: uppercase; color: var(--red); }
 
 /* ───────── Placeholder visuals ───────── */
@@ -269,7 +339,7 @@ body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
   color: var(--white);
 }
 .ph-tag { background: var(--red); color: var(--white); padding: 3px 12px; font: 800 18px var(--f-menu); text-transform: uppercase; rotate: -5deg; box-shadow: 4px 4px 0 var(--white); }
-.ph-kind { font: 600 15px var(--f-menu); text-transform: uppercase; opacity: .8; }
+.ph-kind { font: 600 15px var(--f-menu); text-transform: uppercase; }
 
 /* ───────── Detail screens ───────── */
 .detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px clamp(24px, 4vw, 56px); align-items: start; }
@@ -280,12 +350,12 @@ body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
   box-shadow: 5px 5px 0 var(--acc); transition: transform .2s var(--ease);
 }
 .back::before { content: ''; position: absolute; left: 12px; top: 50%; width: 12px; height: 18px; translate: 0 -50%; background: var(--red); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-.back:hover { transform: skewX(-10deg) translateX(-8px); }
+.back:hover, .back:focus-visible { transform: skewX(-10deg) translateX(-8px); }
 .detail-head { display: grid; gap: 18px; justify-items: start; }
 .detail-sum { margin: 0; font: 800 italic 24px/1.25 var(--f-menu); }
 .meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; }
 .meta div { display: grid; }
-.meta dt { font: 600 14px var(--f-menu); text-transform: uppercase; opacity: .8; }
+.meta dt { font: 600 15px var(--f-menu); text-transform: uppercase; }
 .meta dd { margin: 0; font: 800 20px var(--f-menu); }
 .detail-cover { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; rotate: 1.2deg; box-shadow: 12px 12px 0 var(--acc); }
 body[data-mode="creative"] .detail-cover { box-shadow: 12px 12px 0 var(--black); }
@@ -299,38 +369,115 @@ body[data-mode="creative"] .detail-cover { box-shadow: 12px 12px 0 var(--black);
 .gallery .visual { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; box-shadow: 8px 8px 0 var(--black); }
 
 /* ───────── Footer ───────── */
-.foot { padding: 0 max(4vw, 16px) 28px; font: 600 15px var(--f-menu); text-transform: uppercase; opacity: .8; text-align: right; }
+.foot { padding: 0 max(4vw, 16px) 120px; font: 600 15px var(--f-menu); text-transform: uppercase; text-align: right; }
 body[data-mode="home"] .foot { display: none; }
 
-/* ───────── Plate: one angled panel that reshapes for each kind of screen ───────── */
-/* body[data-view] is home, hub or detail. All shapes have 4 corners, so they morph smoothly. */
+/* ───────── Settings (button in the top bar, panel below it) ───────── */
+.top-right { display: flex; align-items: center; gap: 12px; }
+.set-btn {
+  display: flex; align-items: center; gap: 8px; border: 0; min-height: 44px; padding: 8px 16px 8px 12px;
+  background: var(--white); color: var(--black); font: 800 18px/1 var(--f-menu); text-transform: uppercase;
+  clip-path: polygon(6% 0, 100% 8%, 95% 100%, 0 92%); transition: transform .2s var(--ease);
+}
+.set-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
+.set-btn:hover, .set-btn:focus-visible, .set-btn[aria-expanded="true"] { transform: rotate(-3deg) scale(1.06); background: var(--black); color: var(--white); }
+.settings {
+  inset: 74px max(4vw, 14px) auto auto; margin: 0; width: min(420px, calc(100vw - 28px)); max-height: calc(100vh - 90px); overflow: auto;
+  border: 0; padding: 22px 24px 24px; background: var(--white); color: var(--black);
+  box-shadow: 10px 10px 0 var(--red); font: 400 16px/1.45 var(--f-body);
+}
+.settings:popover-open { animation: inUp .25s var(--ease); }
+.settings::backdrop { background: rgba(11, 11, 11, .35); }
+.settings-title { margin: 0 0 14px; font: 34px/1 var(--f-display); text-transform: uppercase; }
+.set-row { display: grid; gap: 6px; margin-bottom: 16px; justify-items: start; }
+.set-help { margin: 0; }
+.set-note { margin: 0 0 14px; font: 600 15px var(--f-menu); text-transform: uppercase; color: #5a5a5a; }
+.pref { font-size: 18px; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; }
+.pref-state { font-family: var(--f-block); font-size: 13px; padding: 2px 7px; background: var(--black); color: var(--white); }
+.pref[aria-pressed="true"] .pref-state { background: var(--red); }
+body:not(.kb) .pref:hover .pref-state, .pref:focus-visible .pref-state { background: var(--white); color: var(--black); }
+body:not(.kb) .pref[aria-pressed="true"]:hover .pref-state, .pref[aria-pressed="true"]:focus-visible .pref-state { background: var(--red); color: var(--white); }
+.btn.set-done { min-height: 44px; }
+.set-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.set-actions .btn { min-height: 44px; }
+/* Controls list */
+.controls { display: grid; gap: 10px; margin: 0 0 18px; }
+.controls div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: center; }
+.controls dt { display: flex; flex-wrap: wrap; gap: 4px; }
+.controls dd { margin: 0; }
+.controls kbd, .set-help kbd { font: 13px/1 var(--f-block); padding: 4px 7px; background: var(--black); color: var(--white); transform: skewX(-10deg); display: inline-block; }
+.controls-off { display: none; }
+.keys-off .controls-off { display: block; color: var(--red); }
+.keys-off .controls .short { opacity: .45; text-decoration: line-through; }
+
+/* ───────── Secret calling card (a hidden key combo; see "Secret" in app.js) ───────── */
+.card-call { position: fixed; inset: 0; z-index: 250; display: none; place-items: center; background: rgba(11, 11, 11, .6); cursor: pointer; }
+.card-call.show { display: grid; animation: vt-fade-in .2s both; }
+.card-call.out { animation: vt-fade .35s .1s both; }
+.cc-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px;
+  width: min(620px, 88vw); padding: 30px 34px 40px;
+  background: repeating-linear-gradient(-55deg, #d11a27 0 18px, var(--red) 18px 36px);
+  border: 6px solid var(--black); outline: 4px solid var(--white); outline-offset: 0;
+  box-shadow: 18px 18px 0 var(--black); rotate: -6deg;
+  animation: cc-in .55s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+.card-call.out .cc-card { animation: cc-out .4s cubic-bezier(.6, 0, 1, .5) both; }
+.cc-emblem { width: clamp(80px, 16vw, 130px); filter: drop-shadow(6px 6px 0 var(--black)); }
+.cc-emblem svg { display: block; width: 100%; height: auto; }
+.cc-text .ransom { font-size: clamp(26px, 4.4vw, 42px); }
+.cc-sign {
+  position: absolute; right: 22px; bottom: -18px; margin: 0; padding: 3px 14px;
+  background: var(--black); color: var(--white); font: 800 italic 20px var(--f-menu); text-transform: uppercase; rotate: 3deg;
+}
+@keyframes cc-in {
+  0% { transform: translate(70vw, -30vh) rotate(50deg) scale(.4); opacity: 0; }
+  60% { transform: translate(-12px, 6px) rotate(-3deg) scale(1.04); opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes cc-out { to { transform: translate(-80vw, 20vh) rotate(-40deg) scale(.6); opacity: 0; } }
+@media (max-width: 520px) { .cc-card { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } }
+/* Ghost buttons sit on white here, so give them a visible face */
+.settings .btn.ghost { --face: #e6e0d4; }
+
+/* ───────── Screen readers and keyboard ───────── */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* "Skip to content": off screen until it gets keyboard focus */
+.skip { position: fixed; left: 12px; top: 12px; z-index: 300; translate: 0 -200%; }
+.skip:focus-visible { translate: 0 0; }
+/* Headings that receive focus when a screen opens don't need a highlight */
+[tabindex="-1"]:focus { outline: none; }
+/* Controls without a wobble highlight still show clearly when focused */
+.logo:focus-visible { background: var(--acc); color: var(--acc-ink); }
+.switch:focus-visible { background: var(--ink); color: var(--bg); }
+body[data-mode="creative"] .switch:focus-visible { background: var(--black); color: var(--white); }
+.back:focus-visible { background: var(--black); color: var(--white); }
+.prose a:focus-visible { background: var(--black); color: var(--white); box-shadow: 0 0 0 4px var(--black); text-decoration: none; }
+.tab:focus-visible:not([aria-selected="true"]) { color: var(--acc); }
+body[data-mode="creative"] .tab:focus-visible:not([aria-selected="true"]) { color: var(--black); }
+
+/* ───────── Plate: one big slanted panel that slides to a new spot for each kind of screen ─────────
+   body[data-view] is home, hub or detail. Only transform is animated, so it stays smooth. */
 .plate {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--plate-edge); --p: polygon(60% 0, 100% 0, 100% 100%, 44% 100%); clip-path: var(--p);
-  transition: clip-path .7s var(--ease), background-color .4s;
+  position: fixed; top: 0; left: 0; width: 200vw; height: 100vh; z-index: -1; pointer-events: none;
+  background: var(--plate-edge); transform: translateX(var(--px, 52vw)) skewX(-9deg);
+  transition: transform .42s cubic-bezier(.2, .9, .25, 1); will-change: transform;
 }
-.plate::after {
-  content: ''; position: absolute; inset: 0; background: var(--plate);
-  clip-path: var(--q, polygon(61.6% 0, 100% 0, 100% 100%, 45.6% 100%));
-  transition: clip-path .7s .04s var(--ease), background-color .4s;
-}
-body[data-view="home"] .plate { --p: polygon(56% 0, 100% 0, 100% 100%, 36% 100%); --q: polygon(57.6% 0, 100% 0, 100% 100%, 37.6% 100%); }
-body[data-view="detail"] .plate { --p: polygon(0 0, 30% 0, 18% 100%, 0 100%); --q: polygon(0 0, 28.4% 0, 16.4% 100%, 0 100%); }
-.plate { clip-path: var(--p); }
+.plate::after { content: ''; position: absolute; inset: 0 1.6vw; background: var(--plate); }
+body[data-view="home"] .plate { --px: 46vw; }
+body[data-view="detail"] .plate { --px: -176vw; }
 
 /* ───────── Emblem: travels to each screen's .emblem-slot and morphs (app.js) ───────── */
 main { position: relative; z-index: 1; }
 .emblem {
   position: absolute; left: 0; top: 0; width: 240px; z-index: 0; pointer-events: none;
   rotate: -10deg; filter: drop-shadow(10px 10px 0 var(--acc)); opacity: 0;
-  transition: left .7s var(--ease), top .7s var(--ease), width .7s var(--ease), opacity .3s, filter .4s;
+  transition: opacity .2s; view-transition-name: emblem;
 }
-.emblem.still { transition: opacity .3s; }
 .emblem svg { display: block; width: 100%; height: auto; }
-.em-spin { animation: turn-slow 60s linear infinite; transform-origin: 0 0; }
+.em-spin { transform-origin: 0 0; }
 body[data-mode="creative"] .emblem { filter: drop-shadow(10px 10px 0 var(--black)); }
 body[data-mode="home"] .emblem { filter: drop-shadow(12px 12px 0 var(--black)); }
-@keyframes turn-slow { to { rotate: 360deg; } }
 
 .emblem-slot { width: min(240px, 70%); aspect-ratio: 1; margin-top: 10px; }
 .home { position: relative; }
@@ -350,27 +497,44 @@ body[data-mode="home"] .emblem { filter: drop-shadow(12px 12px 0 var(--black)); 
 .stamp.flip .stamp-sub { animation: inRight .35s var(--ease) both; }
 body[data-mode="home"] .stamp { display: none; }
 
-/* ───────── Entering a screen: letters pop, lists come in one item at a time ───────── */
-.screen.enter .prose { animation: inUp .5s .3s var(--ease) both; }
-.screen.enter .home-ask, .screen.enter .home-hint { animation: inRight .45s .1s var(--ease) both; }
-.screen.enter .r { animation: pop .45s var(--ease) both; }
-.screen.enter .r-word:nth-child(2) .r { animation-delay: .08s; }
-.screen.enter .r-word:nth-child(3) .r { animation-delay: .16s; }
-/* titles that morph from another screen don't also pop */
-.vt .screen.enter :is(.home-title, .hub-side, .detail-head) .r { animation: none; }
+/* ───────── Keyboard hints (bottom left, set by app.js) ───────── */
+.keys {
+  position: fixed; left: max(3vw, 12px); bottom: 18px; z-index: 15; pointer-events: none;
+  display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 60vw;
+  font: 800 15px/1 var(--f-menu); text-transform: uppercase; color: var(--ink);
+}
+.keys span { display: inline-flex; align-items: center; gap: 6px; }
+.keys kbd {
+  font: inherit; background: var(--ink); color: var(--bg); padding: 4px 7px 3px;
+  transform: skewX(-10deg); min-width: 22px; text-align: center;
+}
+body[data-mode="home"] .keys kbd { background: var(--white); color: var(--black); }
+
+/* ───────── Entering a screen: letters pop, lists come in one item at a time ─────────
+   .enter is used on first load and in browsers without View Transitions.
+   During a View Transition the screen gets .flow instead, and only the lists
+   inside the panel stagger in: titles, menus and text are moved by the transition. */
+.screen.enter .prose { animation: inUp .35s .15s var(--ease) both; }
+.screen.enter .home-ask { animation: inRight .3s .06s var(--ease) both; }
+.screen.enter .r { animation: pop .3s var(--ease) both; }
+.screen.enter .r-word:nth-child(2) .r { animation-delay: .05s; }
+.screen.enter .r-word:nth-child(3) .r { animation-delay: .1s; }
 
 /* app.js numbers the items with --i */
 .enter :is(.tabs, .cards, .timeline, .skills, .grid, .gallery, .meta, .filters, .links) > *,
-.enter .home-menu > .pick {
-  animation: itemIn .45s var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * 60ms + 160ms);
+.enter .home-menu > .pick,
+.grid.refilter > li,
+.flow :is(.cards, .timeline, .skills, .grid, .filters) > * {
+  animation: itemIn .3s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms + 70ms);
 }
-.vt .enter .home-menu > .pick { animation: none; }
+
+.panel.enter > .paper, .flow .panel > .paper { animation: itemIn .35s .05s var(--ease) backwards; }
 
 @keyframes inLeft { from { opacity: 0; transform: translateX(-60px) skewX(8deg); } }
 @keyframes inRight { from { opacity: 0; transform: translateX(80px) skewX(-8deg); } }
 @keyframes inUp { from { opacity: 0; transform: translateY(40px); } }
-@keyframes itemIn { from { opacity: 0; translate: 110px 0; } 60% { opacity: 1; } }
+@keyframes itemIn { from { opacity: 0; translate: 80px 0; } 60% { opacity: 1; } }
 @keyframes pop { from { opacity: 0; scale: 1.8; rotate: calc(var(--rot) * 4); } }
 
 /* ───────── Screen-to-screen flow (View Transitions) ─────────
@@ -384,37 +548,129 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 .tagline, .hub-headline { view-transition-name: headline; }
 .hub-side > .ransom { view-transition-name: side-title; }
 .hub-main { view-transition-name: panel; }
-.back { view-transition-name: back; }
-.detail-sum { view-transition-name: detail-sum; }
-.detail-head .meta { view-transition-name: detail-meta; }
-.detail-head .links { view-transition-name: detail-links; }
+.detail-head { view-transition-name: detail-head; }
 .prose { view-transition-name: detail-prose; }
-.gallery { view-transition-name: detail-gallery; }
-.switch { view-transition-name: switch; }
 /* hero-title / hero-box / side-title on cards and picks are set by app.js */
 
-::view-transition-old(root) { animation: none; opacity: 0; }
+::view-transition-old(root) { animation: vt-fade .18s linear both; }
 ::view-transition-new(root) { animation: none; }
-::view-transition-group(*) { animation-duration: .6s; animation-timing-function: cubic-bezier(.2, .85, .25, 1); }
-::view-transition-old(*), ::view-transition-new(*) { animation-duration: .35s; }
+::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .2s; }
 
-::view-transition-old(menu), ::view-transition-old(headline), ::view-transition-old(back) { animation: vt-out-left .28s cubic-bezier(.6, 0, 1, .6) both; }
-::view-transition-new(menu), ::view-transition-new(headline), ::view-transition-new(back) { animation: vt-in-left .5s .14s var(--ease) both; }
-::view-transition-old(panel), ::view-transition-old(detail-prose), ::view-transition-old(detail-gallery),
-::view-transition-old(detail-sum), ::view-transition-old(detail-meta), ::view-transition-old(detail-links) { animation: vt-out-right .3s cubic-bezier(.6, 0, 1, .6) both; }
+/* text that changes between screens crossfades quickly while it moves */
+::view-transition-old(side-title), ::view-transition-old(hero-title), ::view-transition-old(logo) { height: 100%; width: auto; animation: vt-fade .16s linear both; }
+::view-transition-new(side-title), ::view-transition-new(hero-title), ::view-transition-new(logo) { height: 100%; width: auto; animation: vt-fade-in .2s .04s linear both; }
+
+::view-transition-old(menu), ::view-transition-old(headline), ::view-transition-old(detail-head) { animation: vt-out-left .18s cubic-bezier(.6, 0, 1, .6) both; }
+::view-transition-new(menu), ::view-transition-new(headline), ::view-transition-new(detail-head) { animation: vt-in-left .32s .08s var(--ease) both; }
+::view-transition-old(panel), ::view-transition-old(detail-prose) { animation: vt-out-right .2s cubic-bezier(.6, 0, 1, .6) both; }
 ::view-transition-new(panel) { animation: none; }
-::view-transition-new(detail-sum), ::view-transition-new(detail-meta), ::view-transition-new(detail-links) { animation: vt-in-left .5s .2s var(--ease) both; }
-::view-transition-new(detail-prose), ::view-transition-new(detail-gallery) { animation: vt-in-up .55s .25s var(--ease) both; }
-::view-transition-old(side-title), ::view-transition-new(side-title),
-::view-transition-old(hero-title), ::view-transition-new(hero-title),
-::view-transition-old(logo), ::view-transition-new(logo) { height: 100%; width: auto; animation-duration: .45s; }
-::view-transition-group(hero-box) { animation-duration: .65s; }
-::view-transition-old(switch), ::view-transition-new(switch) { animation-duration: .25s; }
+::view-transition-new(detail-prose) { animation: vt-in-up .34s .12s var(--ease) both; }
+::view-transition-group(hero-box) { animation-duration: .4s; }
+::view-transition-old(emblem) { animation: none; opacity: 0; }
+::view-transition-new(emblem) { animation: none; }
+::view-transition-group(emblem) { animation-duration: .42s; }
 
-@keyframes vt-out-left { to { opacity: 0; transform: translateX(-90px) skewX(10deg); } }
-@keyframes vt-in-left { from { opacity: 0; transform: translateX(-90px) skewX(10deg); } }
+@keyframes vt-fade { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-70px) skewX(10deg); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-70px) skewX(10deg); } }
 @keyframes vt-out-right { to { opacity: 0; transform: translateX(120px) skewX(-8deg); } }
-@keyframes vt-in-up { from { opacity: 0; transform: translateY(60px); } }
+@keyframes vt-in-up { from { opacity: 0; transform: translateY(40px); } }
+
+/* ───────── Expandable photos ───────── */
+.zoom { position: relative; isolation: isolate; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; transition: transform .2s var(--ease); }
+.zoom::before, .zoom::after { content: ''; position: absolute; inset: -8px; z-index: -1; opacity: 0; background: var(--white); }
+.zoom::before { z-index: -2; background: var(--black); translate: 10px 9px; }
+body:not(.kb) .zoom:hover, .zoom:focus-visible { transform: translate(-3px, -3px); }
+body:not(.kb) .zoom:hover::after, .zoom:focus-visible::after { opacity: 1; animation: var(--wobble); }
+body:not(.kb) .zoom:hover::before, .zoom:focus-visible::before { opacity: 1; animation: var(--wobble-mirror); }
+body[data-mode="creative"] .zoom::before { background: var(--black); }
+.zoom-cover .detail-cover { display: block; }
+
+/* ───────── Photo viewer ───────── */
+.lightbox {
+  width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: clamp(16px, 4vw, 48px);
+  border: 0; background: transparent; color: var(--white);
+  display: none; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 18px;
+}
+.lightbox[open] { display: grid; }
+.lightbox::backdrop { background: rgba(11, 11, 11, .9); }
+.lb-fig { margin: 0; min-height: 0; width: 100%; display: grid; place-items: center; cursor: zoom-out; }
+.lb-fig > * { max-width: 100%; max-height: 100%; width: auto; box-shadow: 14px 14px 0 var(--red); rotate: -1deg; }
+.lb-fig > .ph { width: min(100%, 140vh); aspect-ratio: 3 / 2; height: auto; }
+.lb-fig.slide-next > * { animation: lb-in-r .3s var(--ease); }
+.lb-fig.slide-prev > * { animation: lb-in-l .3s var(--ease); }
+.lb-bar { display: flex; align-items: center; gap: 16px; }
+.lb-count { font: 800 22px var(--f-menu); min-width: 4.5em; text-align: center; }
+.lb-bar .btn { min-height: 44px; }
+.lb-bar kbd { font: 13px/1 var(--f-block); padding: 3px 6px; background: var(--black); color: var(--white); vertical-align: 2px; }
+.lb-bar .lb-close kbd, .lb-bar .btn:hover kbd, .lb-bar .btn:focus-visible kbd { background: var(--white); color: var(--black); }
+@media (hover: none) { .lb-bar kbd { display: none; } }
+.lb-bar .btn.flash { animation: jolt .3s var(--ease); }
+.lightbox.single .lb-prev, .lightbox.single .lb-next, .lightbox.single .lb-count { display: none; }
+@keyframes lb-in-r { from { opacity: 0; translate: 80px 0; } }
+@keyframes lb-in-l { from { opacity: 0; translate: -80px 0; } }
+::view-transition-group(zoom) { animation-duration: .36s; }
+.vt-zoom *, .vt-zoom *::before, .vt-zoom *::after { view-transition-name: none !important; }
+.vt-zoom .vt-hero { view-transition-name: zoom !important; }
+:root:has(.lightbox[open]) .stamp, :root:has(.lightbox[open]) .keys { z-index: 0; }
+
+/* ───────── Loading screen ───────── */
+.loader {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 34px;
+  background: var(--black); perspective: 900px;
+}
+.no-loader .loader { display: none; }
+/* The emblem flips on its vertical axis; front = gear, back = aperture, so the
+   picture swaps at the moment it is edge-on. The line under it flips a beat later. */
+.load-flip { position: relative; width: clamp(130px, 22vw, 210px); aspect-ratio: 1; transform-style: preserve-3d; animation: load-flip 1.7s cubic-bezier(.75, 0, .25, 1) infinite; }
+.load-face { position: absolute; inset: 0; backface-visibility: hidden; }
+.load-lens { transform: rotateY(180deg); }
+.load-face svg { display: block; width: 100%; height: 100%; }
+.load-line { animation: load-flip 1.7s .14s cubic-bezier(.75, 0, .25, 1) infinite; }
+.load-line .ransom { font-size: 34px; }
+.load-flip.stop, .load-flip.stop + .load-line { animation: none; }
+.loader.out { opacity: 0; transition: opacity .3s; }
+@keyframes load-flip {
+  0%, 30% { transform: rotateY(0); }
+  50%, 80% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
+/* While loading, each screen is briefly laid out behind the loader so its first visit is smooth */
+.screen.warm { display: grid; position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* ───────── Showreel (top of Creative → Works) ───────── */
+.reel { margin: 0 0 30px; display: grid; gap: 14px; }
+.reel-video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--black); rotate: -.6deg; box-shadow: 12px 12px 0 var(--black); }
+.reel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.reel-title { background: var(--black); color: var(--white); padding: 4px 14px; font: 26px/1.1 var(--f-display); text-transform: uppercase; transform: skewX(-10deg); }
+.reel-bar .btn { min-height: 44px; }
+
+/* Film previews: a short muted clip plays over the cover while a tile is highlighted */
+.tile-media { position: relative; display: block; }
+.tile-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.tile.playing .tile-vid { opacity: 1; }
+.tile-play {
+  position: absolute; left: 8px; top: 8px; z-index: 1; padding: 2px 10px 2px 22px; background: var(--black); color: var(--white);
+  font: 800 15px/1.4 var(--f-menu); text-transform: uppercase; transform: skewX(-10deg);
+}
+.tile-play::before { content: ''; position: absolute; left: 8px; top: 50%; width: 8px; height: 10px; translate: 0 -50%; background: var(--red); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tile.playing .tile-play { background: var(--red); }
+.tile.playing .tile-play::before { background: var(--white); }
+
+/* ───────── 404 page (src/pages/404.astro) ───────── */
+.lost { min-height: 100vh; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 48px max(6vw, 18px); max-width: 1100px; }
+.lost .ransom { animation: none; }
+.lost .ransom .r { animation: pop .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.lost-code {
+  margin: 0; font: clamp(120px, 24vw, 300px)/.8 var(--f-display); color: transparent;
+  -webkit-text-stroke: 3px var(--red); rotate: -4deg; animation: inUp .4s var(--ease) both;
+}
+.lost .tagline { animation: inUp .35s .2s var(--ease) both; }
+.lost .links { animation: inUp .35s .3s var(--ease) both; }
+.lost .btn { font-size: 24px; min-height: 48px; display: inline-flex; align-items: center; }
+.lost-page .plate { --px: 64vw; }
 
 /* ───────── Narrow screens ───────── */
 @media (max-width: 820px) {
@@ -430,14 +686,22 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
   .emblem-slot:not(.emblem-slot-home) { display: none; }
   .emblem-slot-home { width: 150px; bottom: 2%; }
   .stamp-main { font-size: 32px; }
-  body[data-view="hub"] .plate { --p: polygon(78% 0, 100% 0, 100% 100%, 64% 100%); --q: polygon(80% 0, 100% 0, 100% 100%, 66% 100%); }
-  .logo { font-size: 20px; }
-  .switch { font-size: 18px; }
+  body[data-view="hub"] .plate { --px: 74vw; }
+  .logo { font-size: 20px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .switch { font-size: 18px; padding: 10px 16px 10px 12px; }
+  .switch-to::before { content: none; }
+  .set-label { display: none; }
+  .set-btn { padding: 8px 12px; }
+  .top-right { gap: 8px; }
+  .settings { inset: 68px 14px auto auto; }
 }
 
-@media (hover: none) { .home-hint, .switch-k { display: none; } }
+@media (hover: none) { .keys, .switch-k { display: none; } }
+/* Shortcut keys switched off: hide the single-letter hints */
+.no-shortcuts .switch-k { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
-  .bg-shape { animation: none !important; }
-}
+/* Reduced motion: the "Reduce motion" toggle in the footer, which starts out
+   following the visitor's system setting (see the <head> script). */
+.calm { scroll-behavior: auto; }
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+.calm .bg-shape { animation: none !important; }

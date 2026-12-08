@@ -1,11 +1,18 @@
 ---
 // Shows an image if `src` is set, otherwise a clearly marked placeholder.
-interface Props { src?: string; label: string; kind?: string; class?: string }
-const { src, label, kind = '', class: cls = '' } = Astro.props;
+// `alt` describes the image for screen readers; without it, `label` is used.
+// Images next to the content files arrive here already imported, and are
+// resized into several widths (the browser downloads the smallest that fits).
+import { Image } from 'astro:assets';
+interface Props { src?: any; label: string; alt?: string; kind?: string; class?: string; sizes?: string }
+const { src, label, alt, kind = '', class: cls = '', sizes = '(max-width: 820px) 100vw, 50vw' } = Astro.props;
+const text = alt || label;
 ---
-{src
-  ? <img class={`visual ${cls}`} src={src} alt={label} loading="lazy" />
-  : <div class={`visual ph ${cls}`} role="img" aria-label={`Placeholder for ${label}`}>
-      <span class="ph-tag">Placeholder</span>
-      <span class="ph-kind">{kind || 'image'}</span>
-    </div>}
+{src && typeof src === 'object'
+  ? <Image class={`visual ${cls}`} src={src} alt={text} widths={[480, 800, 1200, 1800].filter((w) => w <= src.width).concat(src.width < 480 ? [src.width] : [])} sizes={sizes} loading="lazy" decoding="async" />
+  : src
+    ? <img class={`visual ${cls}`} src={src} alt={text} loading="lazy" decoding="async" />
+    : <div class={`visual ph ${cls}`} role="img" aria-label={`Placeholder for ${label}`}>
+        <span class="ph-tag">Placeholder</span>
+        <span class="ph-kind">{kind || 'image'}</span>
+      </div>}

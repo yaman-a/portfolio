@@ -1,28 +1,35 @@
 ---
-// Site-wide background: a scatter of stars, sparkles and shapes that drift,
-// turn and twinkle slowly. Positions come from a fixed seed, so the layout
-// is the same on every build. Change COUNT or SEED to reshuffle it.
-const COUNT = 26;
+// Site-wide background: stars, sparkles and shapes that drift, turn and
+// twinkle slowly. The screen is split into a COLS × ROWS grid with one shape
+// per cell (placed randomly inside it), and the shape types rotate through
+// the cells diagonally, so every type is spread evenly over the screen.
+// Change SEED to reshuffle; change COLS / ROWS for more or fewer shapes.
+const COLS = 7;
+const ROWS = 4;
 const SEED = 7;
 
 let s = SEED;
 const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
-const shapes = ['star', 'star-o', 'star-nest', 'spark', 'cross', 'ring', 'zig', 'diamond'];
-const items = Array.from({ length: COUNT }, (_, i) => {
-  const shape = shapes[i % shapes.length];
-  const big = shape === 'star-nest' || (shape === 'star-o' && rand() > .5);
-  return {
-    shape,
-    x: (i * 37 + rand() * 30) % 100,          // spread across the width
-    y: rand() * 100,
-    size: Math.round((big ? 90 : 26) + rand() * (big ? 110 : 40)),
-    rot: Math.round(rand() * 360),
-    dur: (9 + rand() * 10).toFixed(1),        // drift cycle, seconds
-    delay: (-rand() * 20).toFixed(1),
-    accent: rand() > .72,                     // about a quarter in the accent colour
-  };
-});
+const shapes = ['star', 'star-o', 'spark', 'cross', 'star-nest', 'ring', 'zig', 'diamond'];
+const items = [];
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    const shape = shapes[(c + r * 3) % shapes.length];
+    const big = shape === 'star-nest' || (shape === 'star-o' && rand() > .5);
+    items.push({
+      shape,
+      x: ((c + .15 + rand() * .7) / COLS) * 100,
+      y: ((r + .15 + rand() * .7) / ROWS) * 100,
+      size: Math.round((big ? 80 : 24) + rand() * (big ? 90 : 34)),
+      rot: Math.round(rand() * 360),
+      dur: (9 + rand() * 10).toFixed(1),       // drift cycle, seconds
+      delay: (-rand() * 20).toFixed(1),
+      accent: rand() > .72,                    // about a quarter in the accent colour
+      phone: (r + c) % 2 === 0,                // phones show every other cell
+    });
+  }
+}
 ---
 <div class="bg" aria-hidden="true">
   <svg width="0" height="0" style="position:absolute">
@@ -41,7 +48,7 @@ const items = Array.from({ length: COUNT }, (_, i) => {
   <div class="slashes"></div>
   {items.map((it) => (
     <span
-      class={`bg-shape bg-${it.shape}${it.accent ? ' acc' : ''}`}
+      class={`bg-shape bg-${it.shape}${it.accent ? ' acc' : ''}${it.phone ? '' : ' no-phone'}`}
       style={`--x:${it.x.toFixed(1)}%;--y:${it.y.toFixed(1)}%;--size:${it.size}px;--rot:${it.rot}deg;--dur:${it.dur}s;--delay:${it.delay}s`}
     ><svg><use href={`#bg-${it.shape}`} /></svg></span>
   ))}

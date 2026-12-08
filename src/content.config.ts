@@ -5,6 +5,12 @@ import { glob, file } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const link = z.object({ label: z.string(), url: z.string() });
+// Images: a path relative to the .md file (e.g. "./city-nights/01.jpg"). Those
+// are resized and converted at build time so they load fast. Paths starting
+// with images/, / or http are used as they are, without resizing.
+const pic = (image: () => any) => z.union([z.string().regex(/^(https?:|\/|images\/)/), image()]);
+// A gallery photo: just the path, or { src, alt } to describe it for screen readers.
+const photo = (image: () => any) => z.union([pic(image), z.object({ src: pic(image), alt: z.string().optional() })]);
 
 // content/site.yaml: your name, bios, skills and links for both portfolios.
 const site = defineCollection({
@@ -15,14 +21,15 @@ const site = defineCollection({
 // content/engineering/projects/*.md: one file per software/engineering project.
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './content/engineering/projects' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     summary: z.string(),
     year: z.number().optional(),
     role: z.string().optional(),
     tech: z.array(z.string()).default([]),
     links: z.array(link).default([]),
-    cover: z.string().optional(),
+    cover: pic(image).optional(),
+    coverAlt: z.string().optional(),   // what the cover image shows (read out by screen readers)
     order: z.number().optional(),
     draft: z.boolean().default(false),
   }),
@@ -44,15 +51,17 @@ const experience = defineCollection({
 // content/creative/works/*.md: one file per photo set, film, or other piece.
 const works = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './content/creative/works' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     kind: z.enum(['photo', 'film', 'design', 'other']),
     summary: z.string(),
     year: z.number().optional(),
     role: z.string().optional(),
-    cover: z.string().optional(),
-    gallery: z.array(z.string()).default([]),
+    cover: pic(image).optional(),
+    coverAlt: z.string().optional(),   // what the cover image shows (read out by screen readers)
+    gallery: z.array(photo(image)).default([]),
     video: z.string().optional(),
+    preview: z.string().optional(),   // short muted clip that plays when the tile is highlighted (e.g. "video/short-film.mp4" in /public)
     links: z.array(link).default([]),
     order: z.number().optional(),
     draft: z.boolean().default(false),

@@ -4,14 +4,17 @@
 # ─────────────────────────────────────────────────────────────
 
 identity:
-  name: "Your Name"                 # PLACEHOLDER: shown huge on the title screen
-  tagline: "Engineer by day. Storyteller by frame."   # PLACEHOLDER
-  email: "you@example.com"          # PLACEHOLDER
-  location: "Your City"             # PLACEHOLDER
-  links:                            # PLACEHOLDER: add or remove freely
-    - { label: "GitHub", url: "https://github.com/your-handle" }
-    - { label: "LinkedIn", url: "https://www.linkedin.com/in/your-handle" }
-    - { label: "Instagram", url: "https://instagram.com/your-handle" }
+  name: "Yaman Ashqar"                 
+  tagline: "FPGA and Camera enthusiast"   
+  email: "yaman.ashqar05@outlook.com"          
+  location: "Adelaide"
+  loading: "Take your time"             
+  links:                            
+    - { label: "GitHub", url: "https://github.com/yaman-a" }
+    - { label: "LinkedIn", url: "https://www.linkedin.com/in/yaman-ashqar/" }
+  sounds: { move: "sounds/p5_hover_menu.wav", ok: "sounds/p5_select.wav", back: "sounds/p5_back_menu.wav", switch: "sounds/p5_switch.wav", info: "sounds/p5_info.wav" }
+  music: "music/beneaththemask.mp3"
+  musicVolume: 0.35
 
 engineering:
   menuLabel: "Engineer"

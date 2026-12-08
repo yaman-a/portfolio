@@ -5,6 +5,8 @@ interface Props { text: string; size?: 'xl' | 'lg' | 'md' | 'sm'; seed?: number;
 const { text, size = 'md', seed = 0, tag = 'span' } = Astro.props;
 const Tag = tag as any;
 const words = text.split(/\s+/).filter(Boolean);
+// Letters in the longest word: CSS uses it (--longest) to shrink long titles to fit
+const longest = Math.max(1, ...words.map((w) => [...w].length));
 let n = 0;
 const pick = (ch: string) => {
   const c = ch.charCodeAt(0);
@@ -16,7 +18,7 @@ const pick = (ch: string) => {
   };
 };
 ---
-<Tag class={`ransom ransom-${size}`} aria-label={text}>
+<Tag class={`ransom ransom-${size}`} aria-label={text} style={`--longest:${longest}`}>
   {words.map((w) => (
     <span class="r-word" aria-hidden="true">
       {[...w].map((ch) => { const p = pick(ch); return <span class={`r r${p.v} f${p.f}`} style={`--rot:${p.rot}deg`}>{ch}</span>; })}

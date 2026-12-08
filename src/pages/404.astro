@@ -1,0 +1,39 @@
+---
+// Shown for any address that doesn't exist (GitHub Pages and Netlify pick up 404.html).
+// Same look as the main site; the button goes back to the title screen.
+import { getEntry } from 'astro:content';
+import Ransom from '../components/Ransom.astro';
+import Backdrop from '../components/Backdrop.astro';
+import '../styles/global.css';
+
+const id = (await getEntry('site', 'identity'))!.data as any;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- This page can be served from any address, so every relative link starts at the site's root -->
+  <base href={base} />
+  <title>Page not found | {id.name}</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script is:inline>
+    try {
+      var m = localStorage.getItem('motion');
+      if (m === 'calm' || (!m && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.classList.add('calm');
+    } catch (e) {}
+  </script>
+</head>
+<body data-mode="home" data-view="home" class="lost-page">
+  <Backdrop />
+  <div class="plate" aria-hidden="true"></div>
+  <main class="lost">
+    <p class="lost-code" aria-hidden="true">404</p>
+    <Ransom text="Wrong turn" size="xl" tag="h1" seed={6} />
+    <p class="tagline"><span>This page doesn't exist, or it moved.</span></p>
+    <p class="links"><a class="btn" href="./">Back to the title screen</a></p>
+  </main>
+</body>
+</html>
