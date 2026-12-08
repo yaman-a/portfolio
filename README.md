@@ -43,7 +43,7 @@ Everything marked **PLACEHOLDER** is sample text that you should replace.
 3. Write the project's story below the second `---`, in normal Markdown.
 4. Optional: put a screenshot next to the file and set `cover: "./my-robot.png"`. Add `coverAlt: "What the screenshot shows"` so screen-reader users get a description (without it, the title is used).
 
-Projects are sorted by `order` (lowest number first), then by newest `year`. Set `draft: true` to hide a project without deleting it.
+Projects are sorted by year (newest first), then by `order` within the same year (lowest number first). Add `start: "2025-01"` and `end: "2025-04"` to show the months you worked on it, and `gallery:` / `videos:` for more photos and videos (see CONTENT-GUIDE.md). A cover image is optional. Set `draft: true` to hide a project without deleting it.
 
 ## Add a creative work
 

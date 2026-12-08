@@ -5,6 +5,13 @@ import { glob, file } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const link = z.object({ label: z.string(), url: z.string() });
+// A month: "2025-03" (or "present" for an end date that hasn't happened yet)
+const month = z.preprocess(
+  (v) => (v instanceof Date ? `${v.getUTCFullYear()}-${v.getUTCMonth() + 1}` : v),
+  z.string().regex(/^(\d{4}-\d{1,2}|present)$/i, 'Use "YYYY-MM", like "2025-03" (or "present" for end)'),
+);
+// A video: a file in public/video, or a YouTube / Vimeo link
+const video = z.object({ src: z.string(), poster: z.string().optional(), title: z.string().optional() });
 // Images: a path relative to the .md file (e.g. "./city-nights/01.jpg"). Those
 // are resized and converted at build time so they load fast. Paths starting
 // with images/, / or http are used as they are, without resizing.
@@ -24,12 +31,16 @@ const projects = defineCollection({
   schema: ({ image }) => z.object({
     title: z.string(),
     summary: z.string(),
-    year: z.number().optional(),
+    year: z.number().optional(),       // optional if start / end are set (the year comes from them)
+    start: month.optional(),           // first month you worked on it, e.g. "2025-01"
+    end: month.optional(),             // last month, e.g. "2025-04", or "present"
     role: z.string().optional(),
     tech: z.array(z.string()).default([]),
     links: z.array(link).default([]),
     cover: pic(image).optional(),
     coverAlt: z.string().optional(),   // what the cover image shows (read out by screen readers)
+    gallery: z.array(photo(image)).default([]),   // more photos, shown below the write-up
+    videos: z.array(video).default([]),           // videos, shown below the photos
     order: z.number().optional(),
     draft: z.boolean().default(false),
   }),

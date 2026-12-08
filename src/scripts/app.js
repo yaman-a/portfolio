@@ -28,7 +28,7 @@
   const Sound = (() => {
     const files = JSON.parse(body.dataset.sounds || '{}');
     const buffers = {};
-    let on = false, ctx = null, out = null, last = 0;
+    let on = false, ctx = null, out = null, last = 0, lastBig = 0;
     function ensure() {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -87,8 +87,9 @@
     function play(k) {
       if (!on || !ensure()) return;
       const now = ctx.currentTime;
-      if (k === 'move' && now - last < .035) return;   // no machine-gun ticks
+      if (k === 'move' && (now - last < .035 || now - lastBig < .15)) return;   // no machine-gun ticks, no tick on top of a select / back
       last = now;
+      if (k !== 'move') lastBig = now;
       if (buffers[k]) {
         const src = ctx.createBufferSource();
         src.buffer = buffers[k];
@@ -511,7 +512,7 @@
   function hints(screen = current) {
     if (!screen) return;
     let list;
-    if (settingsOpen()) list = [['↑↓', 'Move'], ['Enter', 'Toggle'], ['Esc', 'Close']];
+    if (settingsOpen()) list = [['↑↓', 'Move'], ['Enter', 'Toggle'], ['C', 'Close']];
     else if (Viewer.isOpen()) list = Viewer.many() ? [['←', 'Prev'], ['→', 'Next'], ['C', 'Close']] : [['C', 'Close']];
     else if (screen.classList.contains('detail')) {
       const zooms = screen.querySelectorAll('.zoom').length;
@@ -557,8 +558,7 @@
   // Not for keyboard section changes (↑↓ on tabs), Switch, or the closing buttons (they sound "back").
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b || b === switchBtn || b.matches('.lb-close, .set-done, .lb-prev, .lb-next')) return;
-    if (e.detail === 0 && b.matches('[role="tab"]')) return;
+    if (!b || b === switchBtn || b.matches('.lb-close, .set-done, .lb-prev, .lb-next, [role="tab"], [popovertarget], [data-open]')) return;
     Sound.play('ok');
   });
 
@@ -570,11 +570,11 @@
     body.classList.add('kb');
     if (Viewer.isOpen()) { Viewer.key(e); return; }
     const k = e.key;
-    if (shortcuts && (k === 's' || k === 'S')) { e.preventDefault(); settingsEl.showPopover(); return; }
-    if (shortcuts && (k === '?' || k === '/')) { e.preventDefault(); controlsEl.showPopover(); return; }
+    if (shortcuts && (k === 's' || k === 'S')) { e.preventDefault(); settingsEl._byKey = true; settingsEl.showPopover(); return; }
+    if (shortcuts && (k === '?' || k === '/')) { e.preventDefault(); controlsEl._byKey = true; controlsEl.showPopover(); return; }
     const mode = body.dataset.mode;
     if (mode === 'home') {
-      if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); select(sel + (k === 'ArrowDown' ? 1 : -1)); }
+      if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); select(sel + (k === 'ArrowDown' ? 1 : -1)); picks[sel].focus({ preventScroll: true }); }
       else if (k === 'Enter' && !e.target.closest('a, button')) { picks[sel].click(); }
       return;
     }
@@ -609,7 +609,7 @@
         n.focus({ preventScroll: true });
       } else if (k === 'ArrowRight' || (k === 'Enter' && (!e.target.closest('a, button') || e.target.matches('[role="tab"]')))) {
         e.preventDefault();
-        focusItem(items[0]);
+        if (items[0]) { Sound.play('ok'); focusItem(items[0]); }
       } else if (back) {
         location.hash = 'home';
       }
@@ -620,8 +620,9 @@
       e.preventDefault();
       const next = nearest(document.activeElement, items, ...dir);
       if (next) focusItem(next);
-      else if (k === 'ArrowLeft') selTab.focus({ preventScroll: true });
+      else if (k === 'ArrowLeft') { Sound.play('back'); selTab.focus({ preventScroll: true }); }
     } else if (back) {
+      Sound.play('back');
       selTab.focus({ preventScroll: true });
     }
   });
@@ -640,7 +641,7 @@
         panel.hidden = !on;
         if (on && animate) replay(panel, 'enter', 1000, true);
       });
-      if (animate) { setStamp(hub); hints(hub); zone(); announce(hub); }
+      if (animate) { Sound.play('ok'); setStamp(hub); hints(hub); zone(); announce(hub); }
     };
     tabs.forEach((t) => t.addEventListener('click', () => open(t, true)));
     open(tabs[0], false);
@@ -804,15 +805,25 @@
   const visible = (el) => el && el.isConnected && el.getClientRects().length > 0 && !el.closest('.pop');
   for (const pop of pops) {
     pop.addEventListener('beforetoggle', (e) => { if (e.newState === 'open') pop._from = document.activeElement; });
+    // Opened with S / ? : the place to go back to is what you were on (or the screen's heading)
     pop.addEventListener('toggle', (e) => {
       const open = e.newState === 'open';
       if (pop === settingsEl) setBtn.setAttribute('aria-expanded', open);
-      if (open) (pop.querySelector('.pref') || pop.querySelector('.set-done')).focus();
+      if (open) { Sound.play('ok'); (pop.querySelector('.pref') || pop.querySelector('.set-done')).focus(); }
       else {
         if (!settingsOpen()) Sound.play('back');
         const a = document.activeElement;
+        const byKey = pop._byKey;
+        pop._byKey = false;
         if (pop._to) { pop._to.focus({ preventScroll: true }); pop._to = null; }
-        else if (pop.contains(a) || a === document.body || !a) (visible(pop._from) ? pop._from : setBtn).focus({ preventScroll: true });
+        else if (pop.contains(a) || a === document.body || !a || byKey) {
+          const from = pop._from;
+          if (visible(from) && !(byKey && from === setBtn)) from.focus({ preventScroll: true });
+          else if (byKey && current) {
+            if (current.dataset.screen === 'home') picks[sel].focus({ preventScroll: true });
+            else focusHeading(current);
+          } else setBtn.focus({ preventScroll: true });
+        }
       }
       keysEl.dataset.key = '';
       hints();
@@ -824,6 +835,7 @@
     const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     usingKeys = true;
     body.classList.add('kb');
+    if ((e.key === 'c' || e.key === 'C') && shortcuts) { e.preventDefault(); pop.hidePopover(); return; }
     if (!dir) return;
     e.preventDefault();
     const btns = [...pop.querySelectorAll('button')];

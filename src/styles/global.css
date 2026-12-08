@@ -56,6 +56,8 @@ body {
 }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
+/* resized images carry their pixel size as width/height: let CSS (aspect-ratio) decide the height */
+img.visual { height: auto; }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* No dashed focus ring: every control shows the wobbling highlight instead (see --wob). */
 :focus-visible { outline: none; }
@@ -266,7 +268,15 @@ body:not(.kb) .card:hover, .card:focus-visible { transform: translateX(14px) rot
 body:not(.kb) .card:hover::after, .card:focus-visible::after { background: var(--black); animation: var(--wobble); }
 body:not(.kb) .card:hover::before, .card:focus-visible::before { animation: var(--wobble-mirror); }
 body:not(.kb) .card:hover, .card:focus-visible { color: var(--white); }
-.card-year { grid-row: span 3; font: 44px/1 var(--f-display); color: var(--red); }
+.card-year { grid-row: span 3; display: grid; align-content: start; gap: 6px; font: 44px/1 var(--f-display); color: var(--red); }
+/* the months under the year ("Jan – Apr") */
+.card-months { justify-self: start; padding: 1px 7px; background: var(--black); color: var(--white); font: 800 14px/1.3 var(--f-menu); text-transform: uppercase; white-space: nowrap; transform: skewX(-10deg); }
+.card:hover .card-months, .card:focus-visible .card-months { background: var(--red); }
+/* Small picture on the right of a card (the project's cover or first photo) */
+.card.has-thumb { grid-template-columns: 92px minmax(0, 1fr) 132px; }
+.card-thumb { grid-column: 3; grid-row: 1 / span 3; align-self: center; rotate: 2deg; transition: rotate .2s var(--ease); }
+.card-thumb .visual { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; box-shadow: 5px 5px 0 var(--red); }
+.card:hover .card-thumb, .card:focus-visible .card-thumb { rotate: -2deg; }
 .card-title { margin: 0; font: 34px/1.05 var(--f-display); text-transform: uppercase; }
 .card-sum { font-size: 17px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
@@ -368,6 +378,14 @@ body[data-mode="creative"] .detail-cover { box-shadow: 12px 12px 0 var(--black);
 .prose img { margin: 1em 0; }
 .gallery { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 22px; }
 .gallery .visual { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; box-shadow: 8px 8px 0 var(--black); }
+body[data-mode="engineering"] .gallery .visual { box-shadow: 8px 8px 0 var(--red); }
+/* Project videos */
+.videos { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 28px; }
+.vid { margin: 0; display: grid; gap: 8px; }
+.vid video, .vid iframe { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; background: var(--black); box-shadow: 10px 10px 0 var(--acc); }
+.vid figcaption { justify-self: start; background: var(--white); color: var(--black); padding: 2px 12px; font: 800 17px var(--f-menu); text-transform: uppercase; transform: skewX(-10deg); }
+/* A project without a cover: the heading spans the full width */
+.detail:not(:has(.zoom-cover)) .detail-head { grid-column: 1 / -1; padding-right: clamp(120px, 14vw, 190px); }
 
 /* ───────── Footer ───────── */
 .foot { padding: 0 max(4vw, 16px) 120px; font: 600 15px var(--f-menu); text-transform: uppercase; text-align: right; }
@@ -568,6 +586,8 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 ::view-transition-new(panel) { animation: none; }
 ::view-transition-new(detail-prose) { animation: vt-in-up .34s .12s var(--ease) both; }
 ::view-transition-group(hero-box) { animation-duration: .4s; }
+/* the card thumbnail and the big cover have different shapes: crop, don't squash */
+::view-transition-old(hero-box), ::view-transition-new(hero-box) { width: 100%; height: 100%; object-fit: cover; }
 ::view-transition-old(emblem) { animation: none; opacity: 0; }
 ::view-transition-new(emblem) { animation: none; }
 ::view-transition-group(emblem) { animation-duration: .42s; }
@@ -681,7 +701,10 @@ body[data-mode="creative"] .zoom::before { background: var(--black); }
   .tab { font-size: 26px; }
   .tab[aria-selected="true"] { transform: skewX(-10deg); }
   .detail { grid-template-columns: minmax(0, 1fr); }
-  .card { grid-template-columns: minmax(0, 1fr); }
+  .card, .card.has-thumb { grid-template-columns: minmax(0, 1fr) 96px; }
+  .card:not(.has-thumb) { grid-template-columns: minmax(0, 1fr); }
+  .card-year, .card-title, .card-sum, .chips { grid-column: 1; }
+  .card-thumb { grid-column: 2; grid-row: 1 / span 4; align-self: start; }
   .card-year { grid-row: auto; font-size: 30px; }
   .card-title { font-size: 28px; }
   .emblem-slot:not(.emblem-slot-home) { display: none; }

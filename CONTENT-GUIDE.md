@@ -144,20 +144,24 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 1. Create a file such as `content/engineering/projects/weather-station.md`. The file name becomes the page's link (`#engineering-weather-station`), so use lowercase words and hyphens.
 2. Paste the template below and fill in the fields between the `---` lines.
 3. Write the story below the second `---` in Markdown (`## Heading`, `- bullet`, `**bold**`, `[link](https://…)`, `![alt text](./image.png)`).
-4. Optional cover image: put it next to the file (or in a folder next to it) and set `cover` and `coverAlt`.
+4. Images are all optional. A project with no `cover` simply has no picture, and its heading and write-up use the full width. To add images, put them in a folder next to the file and set `cover`, `gallery` and `videos`.
 5. Delete the sample projects (`sample-app.md`, `data-tool.md`, `robotics-rig.md`) when you no longer need them, or set `draft: true` to hide them.
 
 | Field | Required | Notes |
 |---|---|---|
 | `title` | yes | Card title and page title. |
 | `summary` | yes | One line on the card and the page. |
-| `year` | no | A number, e.g. `2025`. Shown big on the card. |
+| `year` | no | A number, e.g. `2025`. Shown big on the card. Not needed if you set `start` / `end`: the year comes from them. |
+| `start` | no | First month you worked on it, `"YYYY-MM"`, e.g. `"2025-01"`. |
+| `end` | no | Last month, e.g. `"2025-04"`, or `"present"` if it's ongoing. Shown as "Jan – Apr" on the card and "Jan – Apr 2025" on the page. |
 | `role` | no | e.g. "Solo developer". |
 | `tech` | no | List of tools; shown as chips and "Built with". |
 | `links` | no | Buttons on the project page (demo, source, paper…). |
 | `cover` | no | Image path, e.g. `"./weather-station/cover.jpg"`. |
 | `coverAlt` | no | What the image shows, for screen readers. |
-| `order` | no | Lower numbers show first. Without it, newest year first. |
+| `gallery` | no | More photos, shown below the write-up. Each opens in the full-screen viewer. Path, or `{ src, alt }`. |
+| `videos` | no | Videos below the photos. Each is `{ src, title, poster }`. `src` is a file in `public/video/` or a YouTube / Vimeo link (shown as an embedded player). |
+| `order` | no | Projects are sorted by year (newest first), then by `order` within the same year (lowest first). |
 | `draft` | no | `true` hides the project. |
 
 ### Template
@@ -166,7 +170,8 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 ---
 title: "Weather Station"
 summary: "A solar-powered sensor that logs local weather to a live dashboard."
-year: 2025
+start: "2024-11"
+end: "2025-02"
 role: "Hardware + software"
 tech: ["C++", "ESP32", "Python", "Grafana"]
 links:
@@ -174,6 +179,12 @@ links:
   - { label: "Live dashboard", url: "https://example.com" }
 cover: "./weather-station/cover.jpg"
 coverAlt: "The sensor box mounted on a fence post"
+gallery:
+  - "./weather-station/board.jpg"
+  - { src: "./weather-station/dashboard.png", alt: "The live dashboard with a week of readings" }
+videos:
+  - { src: "video/weather-station-demo.mp4", title: "Demo", poster: "video/weather-station-demo.jpg" }
+  - { src: "https://www.youtube.com/watch?v=VIDEO_ID", title: "Talk at the club meetup" }
 order: 1
 ---
 
