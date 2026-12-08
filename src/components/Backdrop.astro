@@ -1,0 +1,48 @@
+---
+// Site-wide background: a scatter of stars, sparkles and shapes that drift,
+// turn and twinkle slowly. Positions come from a fixed seed, so the layout
+// is the same on every build. Change COUNT or SEED to reshuffle it.
+const COUNT = 26;
+const SEED = 7;
+
+let s = SEED;
+const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+
+const shapes = ['star', 'star-o', 'star-nest', 'spark', 'cross', 'ring', 'zig', 'diamond'];
+const items = Array.from({ length: COUNT }, (_, i) => {
+  const shape = shapes[i % shapes.length];
+  const big = shape === 'star-nest' || (shape === 'star-o' && rand() > .5);
+  return {
+    shape,
+    x: (i * 37 + rand() * 30) % 100,          // spread across the width
+    y: rand() * 100,
+    size: Math.round((big ? 90 : 26) + rand() * (big ? 110 : 40)),
+    rot: Math.round(rand() * 360),
+    dur: (9 + rand() * 10).toFixed(1),        // drift cycle, seconds
+    delay: (-rand() * 20).toFixed(1),
+    accent: rand() > .72,                     // about a quarter in the accent colour
+  };
+});
+---
+<div class="bg" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="bg-star" viewBox="-50 -50 100 100"><polygon points="0,-48 11,-15 46,-15 18,6 28,40 0,20 -28,40 -18,6 -46,-15 -11,-15" fill="currentColor"/></symbol>
+      <symbol id="bg-star-o" viewBox="-50 -50 100 100"><polygon points="0,-46 11,-15 44,-15 18,6 27,38 0,19 -27,38 -18,6 -44,-15 -11,-15" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></symbol>
+      <symbol id="bg-star-nest" viewBox="-50 -50 100 100"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><polygon points="0,-47 11,-15 45,-15 18,6 28,39 0,19 -28,39 -18,6 -45,-15 -11,-15"/><polygon points="0,-31 7,-10 30,-10 12,4 18,26 0,13 -18,26 -12,4 -30,-10 -7,-10"/><polygon points="0,-16 4,-5 15,-5 6,2 9,13 0,6 -9,13 -6,2 -15,-5 -4,-5"/></g></symbol>
+      <symbol id="bg-spark" viewBox="-50 -50 100 100"><path d="M0-48C4-12 12-4 48 0 12 4 4 12 0 48-4 12-12 4-48 0-12-4-4-12 0-48Z" fill="currentColor"/></symbol>
+      <symbol id="bg-cross" viewBox="-50 -50 100 100"><path d="M-8-44H8V-8H44V8H8V44H-8V8H-44V-8H-8Z" fill="currentColor"/></symbol>
+      <symbol id="bg-ring" viewBox="-50 -50 100 100"><circle r="40" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="40 14"/></symbol>
+      <symbol id="bg-zig" viewBox="-50 -50 100 100"><polyline points="-46,10 -22,-14 0,10 22,-14 46,10" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter"/></symbol>
+      <symbol id="bg-diamond" viewBox="-50 -50 100 100"><polygon points="0,-46 30,0 0,46 -30,0" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+  <div class="dots"></div>
+  <div class="slashes"></div>
+  {items.map((it) => (
+    <span
+      class={`bg-shape bg-${it.shape}${it.accent ? ' acc' : ''}`}
+      style={`--x:${it.x.toFixed(1)}%;--y:${it.y.toFixed(1)}%;--size:${it.size}px;--rot:${it.rot}deg;--dur:${it.dur}s;--delay:${it.delay}s`}
+    ><svg><use href={`#bg-${it.shape}`} /></svg></span>
+  ))}
+</div>

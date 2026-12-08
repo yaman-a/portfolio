@@ -1,0 +1,256 @@
+---
+// ─────────────────────────────────────────────────────────────
+//  The whole site is this one page. Each <section data-screen>
+//  is a "screen"; links like href="#creative" switch between
+//  them with the slash transition (see src/scripts/app.js).
+//  You normally never need to edit this file: change the files
+//  in /content instead.
+// ─────────────────────────────────────────────────────────────
+import { getCollection, getEntry, render } from 'astro:content';
+import Ransom from '../components/Ransom.astro';
+import Visual from '../components/Visual.astro';
+import Backdrop from '../components/Backdrop.astro';
+import Emblem from '../components/Emblem.astro';
+import '../styles/global.css';
+import appJs from '../scripts/app.js?raw';
+
+const id = (await getEntry('site', 'identity'))!.data as any;
+const eng = (await getEntry('site', 'engineering'))!.data as any;
+const cre = (await getEntry('site', 'creative'))!.data as any;
+
+const byOrder = (a: any, b: any) =>
+  (a.data.order ?? 999) - (b.data.order ?? 999) || (b.data.year ?? 0) - (a.data.year ?? 0);
+const projects = await Promise.all(
+  (await getCollection('projects', (e) => !e.data.draft)).sort(byOrder)
+    .map(async (e) => ({ ...e, Content: (await render(e)).Content })),
+);
+const works = await Promise.all(
+  (await getCollection('works', (e) => !e.data.draft)).sort(byOrder)
+    .map(async (e) => ({ ...e, Content: (await render(e)).Content })),
+);
+// Jobs are sorted newest first, using the first 4-digit year in end / start ("Present" counts as newest)
+const yr = (v: string) => (/present/i.test(v) ? 9999 : Number(v.match(/\d{4}/)?.[0] ?? 0));
+const experience = (await getCollection('experience')).sort(
+  (a, b) => yr(b.data.end) - yr(a.data.end) || yr(b.data.start) - yr(a.data.start),
+);
+const kinds = [...new Set(works.map((w) => w.data.kind))];
+const kindLabel: Record<string, string> = { photo: 'Photo', film: 'Film', design: 'Design', other: 'Other' };
+const year = new Date().getFullYear();
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{id.name} | Portfolio</title>
+  <meta name="claude:search" content="A personal portfolio site styled like a bold game menu, in red, black and white with cut-out lettering and slash transitions. Visitors pick between an engineering portfolio of software projects and experience, and a creative portfolio of photography and film, and switch between them." />
+  <meta name="description" content={id.tagline} />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Barlow:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body data-mode="home">
+  <Backdrop />
+
+  <header class="topbar">
+    <a class="logo" href="#home" aria-label="Back to title screen"><span>{id.name}</span></a>
+    <button class="switch" type="button" id="switch" aria-label="Switch portfolio">
+      <span class="switch-k">Q</span>
+      <span class="switch-to">Switch</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ═════════ TITLE SCREEN ═════════ -->
+    <section class="screen home" data-screen="home" data-mode="home">
+      <div class="plate" aria-hidden="true"></div>
+      <div class="home-title">
+        <Ransom text={id.name} size="xl" tag="h1" />
+        <p class="tagline"><span>{id.tagline}</span></p>
+      </div>
+      <nav class="home-menu" aria-label="Choose a portfolio">
+        <p class="home-ask">Choose your path</p>
+        <a class="pick pick-eng" href="#engineering" data-pick>
+          <span class="pick-label">{eng.menuLabel}</span>
+          <span class="pick-sub">Software &amp; engineering</span>
+        </a>
+        <a class="pick pick-cre" href="#creative" data-pick>
+          <span class="pick-label">{cre.menuLabel}</span>
+          <span class="pick-sub">Photography &amp; film</span>
+        </a>
+        <p class="home-hint">Use ↑ ↓ and Enter, or click</p>
+      </nav>
+    </section>
+
+    <!-- ═════════ ENGINEERING HUB ═════════ -->
+    <section class="screen hub" data-screen="engineering" data-mode="engineering">
+      <div class="plate" aria-hidden="true"></div>
+      <div class="hub-side">
+        <Ransom text="Engineering" size="lg" tag="h2" seed={2} />
+        <p class="hub-headline">{eng.headline}</p>
+        <div class="tabs" role="tablist" aria-label="Engineering sections">
+          <button role="tab" class="tab" data-tab="eng-projects" aria-selected="true">Projects</button>
+          <button role="tab" class="tab" data-tab="eng-experience" aria-selected="false">Experience</button>
+          <button role="tab" class="tab" data-tab="eng-skills" aria-selected="false">Skills</button>
+          <button role="tab" class="tab" data-tab="eng-about" aria-selected="false">About</button>
+        </div>
+        <Emblem kind="engineering" />
+      </div>
+      <div class="hub-main">
+        <div class="panel" role="tabpanel" data-panel="eng-projects">
+          <ul class="cards">
+            {projects.map((p) => (
+              <li>
+                <a class="card" href={`#engineering-${p.id}`}>
+                  <span class="card-year">{p.data.year}</span>
+                  <span class="card-title">{p.data.title}</span>
+                  <span class="card-sum">{p.data.summary}</span>
+                  <span class="chips">{p.data.tech.map((t) => <span class="chip">{t}</span>)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="panel" role="tabpanel" data-panel="eng-experience" hidden>
+          <ol class="timeline">
+            {experience.map((x) => (
+              <li class="job">
+                <p class="job-when">{x.data.start}{x.data.end !== x.data.start && <> – {x.data.end}</>}</p>
+                <h3 class="job-role">{x.data.role}</h3>
+                <p class="job-org">{x.data.org}{x.data.location && <> · {x.data.location}</>}</p>
+                <ul>{x.data.points.map((pt) => <li>{pt}</li>)}</ul>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div class="panel" role="tabpanel" data-panel="eng-skills" hidden>
+          <div class="skills">
+            {(eng.skills ?? []).map((g: any) => (
+              <div class="skill-group">
+                <h3>{g.group}</h3>
+                <p class="chips">{g.items.map((s: string) => <span class="chip">{s}</span>)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="panel" role="tabpanel" data-panel="eng-about" hidden>
+          <div class="paper">
+            <p class="lead">{eng.about}</p>
+            <p class="links">
+              {eng.resume && <a class="btn" href={eng.resume}>Résumé</a>}
+              <a class="btn" href={`mailto:${id.email}`}>{id.email}</a>
+              {id.links.map((l: any) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ CREATIVE HUB ═════════ -->
+    <section class="screen hub" data-screen="creative" data-mode="creative">
+      <div class="plate" aria-hidden="true"></div>
+      <div class="hub-side">
+        <Ransom text="Creative" size="lg" tag="h2" seed={5} />
+        <p class="hub-headline">{cre.headline}</p>
+        <div class="tabs" role="tablist" aria-label="Creative sections">
+          <button role="tab" class="tab" data-tab="cre-works" aria-selected="true">Works</button>
+          <button role="tab" class="tab" data-tab="cre-about" aria-selected="false">About</button>
+        </div>
+        <Emblem kind="creative" />
+      </div>
+      <div class="hub-main">
+        <div class="panel" role="tabpanel" data-panel="cre-works">
+          {kinds.length > 1 && (
+            <div class="filters" role="group" aria-label="Filter works">
+              <button class="filter" data-filter="all" aria-pressed="true">All</button>
+              {kinds.map((k) => <button class="filter" data-filter={k} aria-pressed="false">{kindLabel[k]}</button>)}
+            </div>
+          )}
+          <ul class="grid">
+            {works.map((w, i) => (
+              <li data-kind={w.data.kind} style={`--tilt:${i % 2 ? 1.2 : -1.2}deg`}>
+                <a class="tile" href={`#creative-${w.id}`}>
+                  <Visual src={w.data.cover} label={w.data.title} kind={kindLabel[w.data.kind]} />
+                  <span class="tile-cap">
+                    <span class="tile-title">{w.data.title}</span>
+                    <span class="tile-meta">{kindLabel[w.data.kind]}{w.data.year && <> · {w.data.year}</>}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="panel" role="tabpanel" data-panel="cre-about" hidden>
+          <div class="paper">
+            <p class="lead">{cre.about}</p>
+            {cre.services?.length > 0 && <><h3>What I shoot</h3><p class="chips">{cre.services.map((s: string) => <span class="chip">{s}</span>)}</p></>}
+            {cre.gear?.length > 0 && <><h3>Kit</h3><p class="chips">{cre.gear.map((s: string) => <span class="chip">{s}</span>)}</p></>}
+            <p class="links">
+              <a class="btn" href={`mailto:${id.email}`}>{id.email}</a>
+              {id.links.map((l: any) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ PROJECT DETAIL SCREENS ═════════ -->
+    {projects.map((p, i) => (
+      <section class="screen detail" data-screen={`engineering-${p.id}`} data-mode="engineering" data-label="Project">
+        <div class="plate plate-alt" aria-hidden="true"></div>
+        <a class="back" href="#engineering">Back</a>
+        <div class="detail-head">
+          <Ransom text={p.data.title} size="lg" tag="h2" seed={i} />
+          <p class="detail-sum">{p.data.summary}</p>
+          <dl class="meta">
+            {p.data.year && <div><dt>Year</dt><dd>{p.data.year}</dd></div>}
+            {p.data.role && <div><dt>Role</dt><dd>{p.data.role}</dd></div>}
+            {p.data.tech.length > 0 && <div><dt>Built with</dt><dd>{p.data.tech.join(' / ')}</dd></div>}
+          </dl>
+          {p.data.links.length > 0 && <p class="links">{p.data.links.map((l) => <a class="btn" href={l.url}>{l.label}</a>)}</p>}
+        </div>
+        <Visual src={p.data.cover} label={p.data.title} kind="Project screenshot" class="detail-cover" />
+        <article class="paper prose"><p.Content /></article>
+      </section>
+    ))}
+
+    <!-- ═════════ CREATIVE DETAIL SCREENS ═════════ -->
+    {works.map((w, i) => (
+      <section class="screen detail" data-screen={`creative-${w.id}`} data-mode="creative" data-label="Work">
+        <div class="plate plate-alt" aria-hidden="true"></div>
+        <a class="back" href="#creative">Back</a>
+        <div class="detail-head">
+          <Ransom text={w.data.title} size="lg" tag="h2" seed={i + 3} />
+          <p class="detail-sum">{w.data.summary}</p>
+          <dl class="meta">
+            <div><dt>Type</dt><dd>{kindLabel[w.data.kind]}</dd></div>
+            {w.data.year && <div><dt>Year</dt><dd>{w.data.year}</dd></div>}
+            {w.data.role && <div><dt>Role</dt><dd>{w.data.role}</dd></div>}
+          </dl>
+          {(w.data.video || w.data.links.length > 0) && (
+            <p class="links">
+              {w.data.video && <a class="btn" href={w.data.video}>Watch</a>}
+              {w.data.links.map((l) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
+            </p>
+          )}
+        </div>
+        <Visual src={w.data.cover} label={w.data.title} kind={kindLabel[w.data.kind]} class="detail-cover" />
+        <article class="paper prose"><w.Content /></article>
+        <ul class="gallery">
+          {(w.data.gallery.length ? w.data.gallery : [undefined, undefined, undefined]).map((src, j) => (
+            <li><Visual src={src} label={`${w.data.title}, image ${j + 1}`} kind={kindLabel[w.data.kind]} /></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+
+  <footer class="foot">© {year} {id.name} · {id.location}</footer>
+
+  <!-- Section stamp (bottom right) and the shard sweep between portfolios -->
+  <div class="stamp" aria-hidden="true"><span class="stamp-sub"></span><span class="stamp-main"></span></div>
+  <div class="wipe" aria-hidden="true"><i class="shard s-red"></i><i class="shard s-white"></i><i class="shard s-black"></i></div>
+  <script is:inline set:html={appJs}></script>
+</body>
+</html>

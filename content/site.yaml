@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────
+#  SITE SETTINGS — edit the text on the right of each colon.
+#  Everything marked PLACEHOLDER is sample text to replace.
+# ─────────────────────────────────────────────────────────────
+
+identity:
+  name: "Your Name"                 # PLACEHOLDER: shown huge on the title screen
+  tagline: "Engineer by day. Storyteller by frame."   # PLACEHOLDER
+  email: "you@example.com"          # PLACEHOLDER
+  location: "Your City"             # PLACEHOLDER
+  links:                            # PLACEHOLDER: add or remove freely
+    - { label: "GitHub", url: "https://github.com/your-handle" }
+    - { label: "LinkedIn", url: "https://www.linkedin.com/in/your-handle" }
+    - { label: "Instagram", url: "https://instagram.com/your-handle" }
+
+engineering:
+  menuLabel: "Engineer"
+  headline: "I build things that work."            # PLACEHOLDER
+  about: >-
+    PLACEHOLDER. Two or three sentences about you as an engineer: what you
+    studied, what you like building, and what kind of work you are looking for.
+  resume: ""                        # e.g. "resume.pdf" placed in /public
+  skills:                           # PLACEHOLDER groups: rename and refill
+    - group: "Languages"
+      items: ["Python", "TypeScript", "C++", "SQL"]
+    - group: "Frameworks"
+      items: ["React", "Node.js", "FastAPI"]
+    - group: "Tools"
+      items: ["Git", "Docker", "Linux", "AWS"]
+
+creative:
+  menuLabel: "Creator"
+  headline: "I chase light and tell stories."      # PLACEHOLDER
+  about: >-
+    PLACEHOLDER. Two or three sentences about your photography and filmmaking:
+    what you shoot, your style, and what you are open to collaborating on.
+  services: ["Portraits", "Events", "Short film", "Music videos", "Editing & color"]  # PLACEHOLDER
+  gear: ["Camera body", "Favorite lens", "Editing software"]                          # PLACEHOLDER

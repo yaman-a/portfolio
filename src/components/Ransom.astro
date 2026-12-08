@@ -1,0 +1,25 @@
+---
+// Cut-out "ransom note" lettering: each letter gets its own block, colour
+// and tilt. The pattern is fixed per text, so it never jumps between builds.
+interface Props { text: string; size?: 'xl' | 'lg' | 'md' | 'sm'; seed?: number; tag?: string }
+const { text, size = 'md', seed = 0, tag = 'span' } = Astro.props;
+const Tag = tag as any;
+const words = text.split(/\s+/).filter(Boolean);
+let n = 0;
+const pick = (ch: string) => {
+  const c = ch.charCodeAt(0);
+  const i = n++;
+  return {
+    v: (i * 7 + seed * 3 + c) % 5,
+    rot: ((i * 37 + seed * 11 + c) % 9) - 4,
+    f: (i + seed + c) % 3,
+  };
+};
+---
+<Tag class={`ransom ransom-${size}`} aria-label={text}>
+  {words.map((w) => (
+    <span class="r-word" aria-hidden="true">
+      {[...w].map((ch) => { const p = pick(ch); return <span class={`r r${p.v} f${p.f}`} style={`--rot:${p.rot}deg`}>{ch}</span>; })}
+    </span>
+  ))}
+</Tag>

@@ -1,0 +1,11 @@
+---
+// Shows an image if `src` is set, otherwise a clearly marked placeholder.
+interface Props { src?: string; label: string; kind?: string; class?: string }
+const { src, label, kind = '', class: cls = '' } = Astro.props;
+---
+{src
+  ? <img class={`visual ${cls}`} src={src} alt={label} loading="lazy" />
+  : <div class={`visual ph ${cls}`} role="img" aria-label={`Placeholder for ${label}`}>
+      <span class="ph-tag">Placeholder</span>
+      <span class="ph-kind">{kind || 'image'}</span>
+    </div>}
