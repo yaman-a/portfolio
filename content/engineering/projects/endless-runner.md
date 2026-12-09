@@ -4,6 +4,12 @@ summary: "A game involving real-world movement to avoid obstacles"
 year: 2024
 tech: ["Godot", "GDScript", "Python"]
 order: 1
+links:
+    - { label: "Source", url: "https://github.com/rayokamoto/unihack" }
+cover: "./endless-runner/endless-runner-cover.png"
+coverAlt: ""
+videos:
+    - { src: "https://www.youtube.com/watch?v=fq7JWJPR7vs", title: "Project Pitch"}
 ---
 
 - Collaborated in a team of 6 to create an endless runner game using Godot game engine and GDScript, featuring randomized object generation for dynamic gameplay.

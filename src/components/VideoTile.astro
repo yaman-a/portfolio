@@ -1,0 +1,25 @@
+---
+// A video on a project / work page: a still with a play badge. It plays in the
+// full-screen viewer (like the photos), so nothing heavy loads until it's opened.
+// src: a file in public/ (e.g. "video/demo.mp4") or a YouTube / Vimeo link.
+// poster: an image (jpg/png/webp/gif) in public/; YouTube videos fall back to their own thumbnail.
+interface Props { v: { src: string; poster?: string; title?: string }; name: string }
+const { v, name } = Astro.props;
+const yt = v.src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+const vm = v.src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+const embed = yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0`
+  : vm ? `https://player.vimeo.com/video/${vm[1]}?autoplay=1` : undefined;
+const poster = v.poster || (yt ? `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg` : undefined);
+---
+<button class="zoom zoom-video" type="button" aria-label={`Play video: ${v.title || name}`}
+  data-caption={v.title} data-embed={embed} data-video={embed ? undefined : v.src} data-poster={v.poster}>
+  <span class="vid-frame">
+    {poster
+      ? <img class="visual vid-poster" src={poster} alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
+      : embed
+        ? <span class="visual vid-poster vid-blank"></span>
+        : <video class="visual vid-poster" src={`${v.src}#t=0.1`} muted preload="metadata" playsinline aria-hidden="true" tabindex="-1"></video>}
+    <span class="vid-play" aria-hidden="true"></span>
+  </span>
+  {v.title && <span class="vid-title">{v.title}</span>}
+</button>

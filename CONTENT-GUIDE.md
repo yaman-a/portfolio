@@ -160,7 +160,7 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 | `cover` | no | Image path, e.g. `"./weather-station/cover.jpg"`. |
 | `coverAlt` | no | What the image shows, for screen readers. |
 | `gallery` | no | More photos, shown below the write-up. Each opens in the full-screen viewer. Path, or `{ src, alt }`. |
-| `videos` | no | Videos below the photos. Each is `{ src, title, poster }`. `src` is a file in `public/video/` or a YouTube / Vimeo link (shown as an embedded player). |
+| `videos` | no | Videos below the photos, shown as stills with a play badge; each plays in the full-screen viewer (like the photos). Each is `{ src, title, poster }`. `src` is a file in `public/` (e.g. `"video/demo.mp4"`) or a YouTube / Vimeo link. `poster` (optional) is an image in `public/` (jpg, png, webp or gif); without one, a file shows its first frame and YouTube shows its own thumbnail. `title` is shown under the still and as the caption. |
 | `order` | no | Projects are sorted by year (newest first), then by `order` within the same year (lowest first). |
 | `draft` | no | `true` hides the project. |
 
@@ -223,7 +223,8 @@ One file per photo series, film or piece. Each becomes a tile on Creative → Wo
 | `cover` | no | The tile image and the big image on the page. |
 | `coverAlt` | no | Description of the cover. |
 | `gallery` | no | List of photos (path, or `{ src, alt }`). Without it you see 3 placeholders. |
-| `video` | no | Link to the full film. |
+| `video` | no | The main video: a file in `public/` or a YouTube / Vimeo link. Adds a Watch button and becomes the first video tile; both play it in the viewer. |
+| `videos` | no | More videos, same format as for projects: `{ src, title, poster }`. |
 | `preview` | no | Short clip in `public/video/`, e.g. `"video/short-film.mp4"`. |
 | `links` | no | Extra buttons (behind the scenes, client, press…). |
 | `order` | no | Lower numbers first. |

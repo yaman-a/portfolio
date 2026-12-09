@@ -4,6 +4,8 @@ summary: "A fully text based version of Minesweeper, built entirely in MATLAB"
 year: 2023
 tech: ["MATLAB"]
 order: 2
+links:
+    - { label: "Source", url: "https://github.com/yaman-a/txt-minesweeper" }
 ---
 
 - Developed a text-based version of minesweeper using multi-layered vectors allowing interactivity within the MATLAB terminal.

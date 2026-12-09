@@ -4,6 +4,15 @@ summary: "The Sobel edge detection filter, implemented on a live camera using an
 year: 2026
 tech: ["SystemVerilog", "C++", "Vivado", "Verilator", "Basys3 (Artix7)"]
 order: 2
+links:
+    - { label: "Source", url: "https://github.com/yaman-a/sobel-accelerator" }
+cover: "./sobel-fpga/board.jpg"
+coverAlt: "An OV7670 connected to a Basys3 Board"
+gallery:
+    - { src: "./sobel-fpga/architecture.png" , alt: "Simplified architecture of the project" }
+videos:
+  - { src: "video/sobel-fpga/demo.mp4", title: "Live Demo", poster: "video/sobel-fpga/demo_full.gif" }
+  - { src: "video/sobel-fpga/modes.mp4", title: "Showcase of the different modes", poster: "video/sobel-fpga/modes.gif" }
 ---
 
 - Designed a fully pipelined Sobel edge-detection filter in SystemVerilog that processes one pixel per clock cycle.

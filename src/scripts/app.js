@@ -3,6 +3,9 @@
 // to #name opens it.
 {
   const body = document.body;
+  // Phone-sized screens (matches the 820px breakpoint in global.css)
+  const phone = matchMedia('(max-width: 820px)');
+  const touchOnly = matchMedia('(hover: none)');
   const screens = new Map([...document.querySelectorAll('[data-screen]')].map((s) => [s.dataset.screen, s]));
   const stamp = document.querySelector('.stamp');
   const switchBtn = document.getElementById('switch');
@@ -104,7 +107,7 @@
     return { play, set(v) { on = v; }, get on() { return on; } };
   })();
   // A tick whenever the highlight lands on something new (mouse or keyboard)
-  const SOUNDED = 'a.card, a.tile, .zoom, .btn, .filter, [data-pick], [role="tab"], .set-btn, .switch, .logo, .back';
+  const SOUNDED = 'a.card, a.tile, .zoom, .btn, .filter, [data-pick], [role="tab"], .set-btn, .switch, .logo, .back, .prose a';
   let ticked = null;
   const tick = (el) => { if (el && el !== ticked) { ticked = el; Sound.play('move'); } };
   addEventListener('pointerover', (e) => tick(e.target.closest?.(SOUNDED)));
@@ -252,8 +255,10 @@
       const [t1, b1] = parts(card(from, to)), [t2, b2] = detailParts(to);
       out.push([t1, t2, 'hero-title'], [b1, b2, 'hero-box']);
     } else if (hubOf(from) === to) {
-      const [t1, b1] = detailParts(from), [t2, b2] = parts(card(to, from));
-      out.push([t1, t2, 'hero-title'], [b1, b2, 'hero-box']);
+      // Going back: the card / tile is simply there, text and highlight included. Only its
+      // picture flies back into place, and only when both ends have one.
+      const b1 = from.querySelector('.detail-cover'), b2 = card(to, from).querySelector('.visual');
+      if (b1 && b2) out.push([b1, b2, 'hero-box']);
     }
     // Title-screen pick  <->  hub title
     const pick = (hub) => document.querySelector(`.home-menu a[href="#${hub.dataset.screen}"]`);
@@ -263,7 +268,7 @@
   }
   const name = (el, n) => { if (el) el.style.viewTransitionName = n; };
 
-  function swap(next, mode, flowing) {
+  function swap(next, mode, flowing, prev) {
     if (current) current.classList.remove('on', 'enter', 'flow');
     Preview.stop();
     body.dataset.mode = mode;
@@ -271,13 +276,19 @@
     label.textContent = names[mode] || '';   // "Switch to " comes from CSS (dropped on phones)
     switchBtn.setAttribute('aria-label', names[mode] ? `Switch to ${names[mode]}` : 'Switch portfolio');
     next.classList.add('on');
+    // Back from a project / work to its list: the list is shown already scrolled to its card
+    // (and, for keyboard users, with the card already picked), with no entrance animation.
+    const card = prev && hubOf(prev) === next ? next.querySelector(`a[href="#${prev.dataset.screen}"]`) : null;
     // .enter = full entrance animation; .flow = only the lists (the View Transition moves the rest)
-    replay(next, flowing ? 'flow' : 'enter', flowing ? 900 : 1200, true);
+    if (!card) replay(next, flowing ? 'flow' : 'enter', flowing ? 900 : 1200, true);
     hints(next);
-    next.classList.remove('zone-items');
-    next.classList.add('zone-menu');
+    next.classList.toggle('zone-items', !!(card && usingKeys));
+    next.classList.toggle('zone-menu', !(card && usingKeys));
     setStamp(next);
-    window.scrollTo(0, 0);
+    if (card) {
+      if (usingKeys) card.focus({ preventScroll: true });
+      reveal(card, hubParts(next).items, 'instant');
+    } else window.scrollTo(0, 0);
   }
 
   function emblemFor(screen) {
@@ -298,7 +309,7 @@
     }
 
     if (first || !canFlow) {
-      swap(next, mode, false);
+      swap(next, mode, false, prev);
       Emblem.place(next);
       emblemFor(next);
     } else {
@@ -306,7 +317,7 @@
       shared.forEach(([a, , n]) => name(a, n));
       const vt = document.startViewTransition(() => {
         shared.forEach(([a, b, n]) => { name(a, ''); name(b, n); });
-        swap(next, mode, true);
+        swap(next, mode, true, prev);
         Emblem.place(next);
         emblemFor(next);
       });
@@ -317,7 +328,7 @@
     announce(next, !first);
     // Keyboard users coming back from a project land on its card again;
     // otherwise focus goes to the new screen's heading (screen readers start reading there)
-    if (usingKeys && prev && hubOf(prev) === next) focusItem(next.querySelector(`a[href="#${prev.dataset.screen}"]`));
+    if (usingKeys && prev && hubOf(prev) === next) { /* already on its card (swap) */ }
     else if (!first) focusHeading(next);
     zone();
     busy = false;
@@ -391,13 +402,83 @@
     const count = dlg.querySelector('.lb-count');
     let list = [], i = 0, opener = null, closing = false;
 
+    // The viewer shows a frame: the photo, with its caption (alt text) in a box right under it.
+    // fit() sizes the two together so they always fit the space above the buttons.
+    const shape = (m) => {
+      if (m.tagName === 'IFRAME') return 16 / 9;
+      if (m.tagName === 'VIDEO') return m.videoWidth ? m.videoWidth / m.videoHeight : 16 / 9;
+      const w = Number(m.getAttribute('width')) || m.naturalWidth, h = Number(m.getAttribute('height')) || m.naturalHeight;
+      return w && h ? w / h : 1.5;
+    };
+    // A video tile opens a player: YouTube / Vimeo in their own player, a file in the browser's.
+    // It only loads now, and it's thrown away (so it stops) when you move on or close.
+    function player(btn) {
+      const { embed, video, poster } = btn.dataset;
+      let m;
+      if (embed) {
+        m = document.createElement('iframe');
+        m.src = embed;
+        m.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+        m.allowFullscreen = true;
+      } else {
+        m = document.createElement('video');
+        m.src = video;
+        if (poster) m.poster = poster;
+        m.controls = true; m.autoplay = true; m.playsInline = true;
+        m.addEventListener('loadedmetadata', fit, { once: true });   // now its real shape is known
+      }
+      m.className = 'visual';
+      m.title = btn.getAttribute('aria-label').replace(/^Play video: /, '');
+      return m;
+    }
+    function fit() {
+      const frame = fig.firstElementChild;
+      if (!frame) return;
+      const media = frame.firstElementChild, capEl = frame.querySelector('.lb-caption');
+      const W = fig.clientWidth, H = fig.clientHeight, r = shape(media);
+      let w = Math.min(W, H * r);
+      for (let n = 0; n < 3; n++) {   // the caption's height depends on its width, and the other way round
+        if (capEl) capEl.style.width = `${Math.max(w, Math.min(W, 260))}px`;
+        w = Math.min(W, Math.max(40, H - (capEl ? capEl.offsetHeight : 0)) * r);
+      }
+      media.style.width = `${w}px`;
+      media.style.height = `${w / r}px`;
+    }
+    addEventListener('resize', () => { if (dlg.open) fit(); });
+
+    // Stop any video in the viewer for good (a removed video would otherwise keep playing),
+    // and let the background music know it can come back
+    function stopMedia() {
+      for (const v of fig.querySelectorAll('video')) { v.pause(); v.removeAttribute('src'); v.load(); }
+      for (const f of fig.querySelectorAll('iframe')) f.src = 'about:blank';
+      document.dispatchEvent(new Event('media-stopped'));
+    }
+
     function fill(dir) {
-      const src = list[i].querySelector('.visual');
-      const copy = src.cloneNode(true);
-      copy.classList.remove('detail-cover');
-      copy.removeAttribute('loading');
-      if (copy.sizes) copy.sizes = '100vw';   // full screen: let the browser pick the biggest size
-      fig.replaceChildren(copy);
+      stopMedia();
+      let copy;
+      if (list[i].matches('.zoom-video')) copy = player(list[i]);
+      else {
+        copy = list[i].querySelector('.visual').cloneNode(true);
+        copy.classList.remove('detail-cover');
+        copy.removeAttribute('loading');
+        if (copy.sizes) copy.sizes = '100vw';   // full screen: let the browser pick the biggest size
+      }
+      const frame = document.createElement('div');
+      frame.className = 'lb-frame';
+      frame.append(copy);
+      // Caption: the photo's alt text (coverAlt, or alt on a gallery photo), if it has one
+      const text = list[i].dataset.caption || '';
+      if (text) {
+        const capEl = document.createElement('p');
+        capEl.className = 'lb-caption';
+        capEl.setAttribute('aria-hidden', 'true');   // screen readers already get it as the photo's alt
+        capEl.textContent = text;
+        frame.append(capEl);
+      }
+      fig.replaceChildren(frame);
+      fit();
+      if (copy.tagName === 'IMG' && !copy.getAttribute('width') && !copy.complete) copy.addEventListener('load', fit, { once: true });
       count.textContent = `${i + 1} / ${list.length}`;
       dlg.classList.toggle('single', list.length < 2);
       if (dir) replay(fig, dir > 0 ? 'slide-next' : 'slide-prev', 350);
@@ -406,9 +487,9 @@
       opener = btn;
       list = [...btn.closest('.screen').querySelectorAll('.zoom')];
       i = list.indexOf(btn);
-      const go = () => { fill(0); dlg.showModal(); dlg.querySelector('.lb-close').focus(); hints(); };
+      const go = () => { dlg.showModal(); fill(0); dlg.querySelector('.lb-close').focus(); hints(); };
       if (!canFlow) return go();
-      zoomFlow(btn, () => { go(); return fig.firstElementChild; });
+      zoomFlow(btn, () => { go(); return fig.firstElementChild.firstElementChild; });   // the photo itself flies
     }
     // Only the photo moves in these transitions (.vt-zoom switches off every other shared part)
     function zoomFlow(from, update) {
@@ -429,19 +510,64 @@
       closing = true;
       Sound.play('back');
       const back = list[i] || opener;
-      const done = () => { dlg.close(); closing = false; back.focus({ preventScroll: true }); hints(); };
+      const done = () => {
+        dlg.close(); closing = false;
+        stopMedia();
+        fig.replaceChildren();
+        back.focus({ preventScroll: true });
+        // closed on a different photo than you opened? bring that one into view (straight away,
+        // so the photo flies back to the right spot)
+        if (!inView(back)) back.scrollIntoView({ block: 'center', behavior: 'instant' });
+        hints();
+      };
       if (!canFlow) return done();
-      zoomFlow(fig.firstElementChild, () => { done(); return back; });
+      zoomFlow(fig.firstElementChild.firstElementChild, () => { done(); return back; });
     }
     const step = (d) => { if (list.length < 2) return; i = (i + d + list.length) % list.length; fill(d); Sound.play('move'); };
 
-    document.addEventListener('click', (e) => { const z = e.target.closest('.zoom'); if (z) open(z); });
+    document.addEventListener('click', (e) => {
+      const z = e.target.closest('.zoom');
+      if (z) open(z);
+      // a work's Watch button plays its main video (the first video tile)
+      else if (e.target.closest('[data-play]')) { const v = current.querySelector('.zoom-video'); if (v) open(v); }
+    });
     dlg.querySelector('.lb-close').addEventListener('click', close);
     dlg.querySelector('.lb-prev').addEventListener('click', () => step(-1));
     dlg.querySelector('.lb-next').addEventListener('click', () => step(1));
     fig.addEventListener('click', (e) => { if (e.target === fig) close(); });   // beside the photo
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });   // the dark area around
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });    // Esc
+
+    // Phones: swipe the photo left/right for the next/previous one, or down to close.
+    // The photo follows the finger; a short swipe springs back. Two fingers = pinch zoom, left alone.
+    let sx = 0, sy = 0, dx = 0, dy = 0, swiping = false;
+    fig.addEventListener('touchstart', (e) => {
+      // (not on a video: its own controls need the finger)
+      swiping = e.touches.length === 1 && !e.target.closest('video') && (!window.visualViewport || visualViewport.scale < 1.05);
+      if (!swiping) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = dy = 0;
+    }, { passive: true });
+    fig.addEventListener('touchmove', (e) => {
+      if (!swiping) return;
+      if (e.touches.length > 1) { swiping = false; return; }
+      dx = e.touches[0].clientX - sx; dy = e.touches[0].clientY - sy;
+      const img = fig.firstElementChild;
+      if (!img) return;
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      img.style.transition = 'none';
+      img.style.translate = sideways ? `${list.length > 1 ? dx : dx * .25}px 0` : `0 ${Math.max(0, dy)}px`;
+      img.style.opacity = sideways ? '' : String(Math.max(.4, 1 - Math.max(0, dy) / 500));
+    }, { passive: true });
+    const endSwipe = () => {
+      if (!swiping) return;
+      swiping = false;
+      const img = fig.firstElementChild;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && list.length > 1) { step(dx < 0 ? 1 : -1); return; }
+      if (dy > 90 && dy > Math.abs(dx)) { close(); return; }
+      if (img) { img.style.transition = 'translate .2s var(--ease), opacity .2s'; img.style.translate = ''; img.style.opacity = ''; }
+    };
+    fig.addEventListener('touchend', endSwipe);
+    fig.addEventListener('touchcancel', endSwipe);
 
     // ← → also move the highlight to the matching button (one lit button at a time;
     // Enter then presses it again). The button gives a little kick so the press shows.
@@ -450,6 +576,11 @@
       isOpen: () => dlg.open,
       many: () => list.length > 1,
       key(e) {
+        // Using the video player itself: its keys are its own (arrows seek, space pauses); Esc / C still close
+        if (e.target.closest?.('video')) {
+          if (((e.key === 'c' || e.key === 'C') && shortcuts) || e.key === 'Escape') { e.preventDefault(); close(); }
+          return;
+        }
         if (e.key === 'ArrowRight' && list.length > 1) { e.preventDefault(); step(1); flash('.lb-next'); }
         else if (e.key === 'ArrowLeft' && list.length > 1) { e.preventDefault(); step(-1); flash('.lb-prev'); }
         else if (((e.key === 'c' || e.key === 'C') && shortcuts) || e.key === 'Escape') { e.preventDefault(); close(); }
@@ -469,6 +600,14 @@
   // under it gets the focus, so the keyboard highlight moves there instead of doubling up.
   const HIGHLIGHT = 'a.card, a.tile, .zoom, .btn, .filter, [data-pick]';
   let lastPoint = '';
+  // Scrolled down? (phones use it to tuck the section stamp away and give the top bar a backing)
+  let scrollTick = false;
+  addEventListener('scroll', () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => { scrollTick = false; body.classList.toggle('scrolled', scrollY > 40); });
+  }, { passive: true });
+
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || settingsOpen()) return;
     const point = `${e.screenX},${e.screenY}`;
@@ -499,16 +638,28 @@
   const scrollStep = (dy) => scrollBy({ top: dy * Math.round(innerHeight * .45), behavior: behavior() });
   const tallPage = () => document.documentElement.scrollHeight > innerHeight + 4;
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 90 && r.top < innerHeight - 70; };
-  const focusItem = (el, list) => {
-    if (!el) return;
-    el.focus({ preventScroll: true });
+  // Scroll an item into view: the first row of a list goes to the very top of the page,
+  // the last row to the very bottom (so the footer shows), anything else just far enough.
+  // how = 'instant' to jump straight there (used while a screen is being swapped in).
+  function reveal(el, list, how = behavior()) {
     if (list && list.length > 1) {
       const rects = list.map((x) => x.getBoundingClientRect());
       const r = el.getBoundingClientRect();
-      if (r.top <= Math.min(...rects.map((x) => x.top)) + 4) return scrollTop();
-      if (r.bottom >= Math.max(...rects.map((x) => x.bottom)) - 4) return scrollBottom();
+      if (r.top <= Math.min(...rects.map((x) => x.top)) + 4) return scrollTo({ top: 0, behavior: how });
+      if (r.bottom >= Math.max(...rects.map((x) => x.bottom)) - 4) return scrollTo({ top: document.documentElement.scrollHeight, behavior: how });
     }
-    el.scrollIntoView({ block: 'nearest', behavior: behavior() });
+    el.scrollIntoView({ block: 'nearest', behavior: how });
+  }
+  const focusItem = (el, list) => {
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    reveal(el, list);
+  };
+  // Project / work pages: everything the arrow keys can land on, in the order you see it:
+  // the cover, the project's links, links in the write-up, then the gallery photos
+  const detailItems = (screen) => {
+    const q = (sel) => [...screen.querySelectorAll(sel)];
+    return [...q('.zoom-cover'), ...q('.detail-head .links :is(a, button)'), ...q('.prose a'), ...q('.gallery .zoom'), ...q('.videos .zoom')];
   };
   // Nearest item in a direction, by on-screen position
   function nearest(from, items, dx, dy) {
@@ -536,12 +687,15 @@
     if (settingsOpen()) list = [['↑↓', 'Move'], ['Enter', 'Toggle'], ['C', 'Close']];
     else if (Viewer.isOpen()) list = Viewer.many() ? [['←', 'Prev'], ['→', 'Next'], ['C', 'Close']] : [['C', 'Close']];
     else if (screen.classList.contains('detail')) {
-      const zooms = screen.querySelectorAll('.zoom').length;
-      const onZoom = document.activeElement?.matches?.('.zoom');
+      const items = detailItems(screen);
+      const on = document.activeElement;
+      const onZoom = on?.matches?.('.zoom');
       list = [];
-      if (tallPage()) list.push(['↑↓', 'Scroll']);
-      if (zooms) list.push([tallPage() ? '←→' : '←↑↓→', 'Photos']);
+      if (items.length) list.push(['↑↓', tallPage() ? 'Move / Scroll' : 'Move']);
+      else if (tallPage()) list.push(['↑↓', 'Scroll']);
+      if (items.length > 1) list.push(['←→', 'Move']);
       if (onZoom) list.push(['Enter', 'Expand']);
+      else if (items.includes(on)) list.push(['Enter', 'Open']);
       list.push(['C', 'Back'], ['Q', 'Switch']);
     }
     else if (!screen.classList.contains('hub')) list = [['↑↓', 'Select'], ['Enter', 'Open']];
@@ -589,6 +743,18 @@
     Sound.play('ok');
   });
 
+  // Holding a key down: arrows keep moving, but at a steady pace (about 7 steps a second);
+  // every other key (Enter, Q, C, S, Esc ...) acts once per press. Runs before everything else.
+  let lastRepeat = 0;
+  addEventListener('keydown', (e) => {
+    if (!e.repeat || e.target.closest?.('input, textarea, select')) return;
+    const arrow = e.key.startsWith('Arrow');
+    const now = performance.now();
+    if (arrow && now - lastRepeat >= 140) { lastRepeat = now; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
   addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey || busy) return;
     if (Secret.key(e)) return;
@@ -609,24 +775,54 @@
     const back = k === 'Escape' || ((k === 'c' || k === 'C') && shortcuts);
 
     if (current.classList.contains('detail')) {
-      // ↑↓ scroll the page, and step onto photos as they come into view; ← → move between photos; Enter opens one
-      const zooms = [...current.querySelectorAll('.zoom')];
-      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-      const on = zooms.includes(document.activeElement) ? document.activeElement : null;
-      if (dir && dir[0] === 0) {
+      // ↑↓ go through everything you can pick, in reading order, a row at a time. If the next one
+      //    is far down a long write-up, the page scrolls a step first so you can read on the way.
+      // ← → move along a row (links), or to the previous / next photo. Enter opens it.
+      const items = detailItems(current);
+      const zooms = items.filter((x) => x.matches('.zoom'));
+      const on = items.includes(document.activeElement) ? document.activeElement : null;
+      const vert = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
+      const horiz = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
+      if (vert) {
         e.preventDefault();
-        const seen = zooms.filter(inView);
-        const n = on && inView(on) ? nearest(on, zooms, ...dir) : (dir[1] > 0 ? seen[0] : seen[seen.length - 1]);
-        if (n && inView(n)) focusItem(n, zooms);
-        else {
-          if (on) document.activeElement.blur();
-          scrollStep(dir[1]);
+        // Rows, in reading order: the project's links share a row; everything else (the cover, each
+        // link in the write-up, each gallery photo) is a step of its own, so ↑↓ walk the photos too.
+        const rows = [];
+        for (const it of items) {
+          const last = rows[rows.length - 1]?.at(-1);
+          const sameRow = last && last.closest('.links') && last.parentElement === it.parentElement;
+          if (sameRow) rows[rows.length - 1].push(it); else rows.push([it]);
         }
-      } else if (dir && zooms.length) {
+        let n = null;
+        if (on) {
+          const row = rows[rows.findIndex((x) => x.includes(on)) + vert];
+          // a row of links starts from its first link
+          if (row) n = row[0];
+          // past the last / first: loop round to the other end
+          else if (items.length > 1) { focusItem(vert > 0 ? items[0] : items[items.length - 1], items); return; }
+        } else {
+          const seen = items.filter(inView);
+          n = vert > 0 ? seen[0] : seen[seen.length - 1];
+        }
+        const reach = innerHeight * .45;   // one scroll step
+        const close = n && (vert > 0 ? n.getBoundingClientRect().top < innerHeight - 70 + reach : n.getBoundingClientRect().bottom > 90 - reach);
+        if (close) focusItem(n, items);
+        else if (n || tallPage()) {
+          // nothing near enough: scroll on (to the very top / bottom once there's nothing left to pick)
+          if (n) scrollStep(vert);
+          else if (vert > 0) scrollBottom();
+          else scrollTop();
+        }
+      } else if (horiz && on) {
         e.preventDefault();
-        if (!on) focusItem(zooms.find(inView) || zooms[0], zooms);
-        else { const n = nearest(on, zooms, ...dir); if (n) focusItem(n, zooms); }
-      } else if (back || k === 'Backspace' || (k === 'ArrowLeft' && !zooms.length)) {
+        // one step at a time through everything, in the same order as ↑↓ (links included), looping round
+        const n = items[(items.indexOf(on) + horiz + items.length) % items.length];
+        if (n !== on) focusItem(n, items);
+      } else if (horiz && items.length && k === 'ArrowRight') {
+        // nothing picked yet: start on the cover (or the first photo in view), else the first thing in view
+        e.preventDefault();
+        focusItem(zooms.find(inView) || items.find(inView) || items[0], items);
+      } else if (back || k === 'Backspace' || (k === 'ArrowLeft' && !on)) {
         e.preventDefault();
         location.hash = current.querySelector('.back').getAttribute('href').slice(1);
       }
@@ -664,7 +860,9 @@
       const next = nearest(document.activeElement, items, ...dir);
       if (next) focusItem(next, items);
       else if (k === 'ArrowLeft') { Sound.play('back'); selTab.focus({ preventScroll: true }); scrollTop(); }
-      else if (dir[0] === 0) scrollStep(dir[1]);   // nothing further that way: scroll instead
+      // nothing further that way: wrap round (bottom of the list ↔ top)
+      else if (dir[0] === 0 && items.length > 1) focusItem(dir[1] > 0 ? items[0] : items[items.length - 1], items);
+      else if (dir[0] === 0) scrollStep(dir[1]);
     } else if (back) {
       Sound.play('back');
       selTab.focus({ preventScroll: true });
@@ -687,9 +885,25 @@
         if (on && animate) replay(panel, 'enter', 1000, true);
       });
       if (animate) { Sound.play(byKeys ? 'move' : 'ok'); scrollTop(); setStamp(hub); hints(hub); zone(); announce(hub); }
+      // Phones: the tabs are one sideways-scrolling row, so bring the chosen one into view
+      if (phone.matches) list.scrollTo({ left: tab.offsetLeft - 16, behavior: behavior() });
     };
     tabs.forEach((t) => t.addEventListener('click', (e) => open(t, true, e.detail === 0 && usingKeys)));
     open(tabs[0], false);
+    // Phones: swipe sideways across a section to go to the next / previous tab
+    const main = hub.querySelector('.hub-main');
+    let sx = 0, sy = 0, st = 0;
+    main.addEventListener('touchstart', (e) => {
+      st = e.touches.length === 1 && !e.target.closest('iframe, video') ? performance.now() : 0;
+      if (st) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+    }, { passive: true });
+    main.addEventListener('touchend', (e) => {
+      if (!st || performance.now() - st > 600 || (window.visualViewport && visualViewport.scale > 1.05)) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true') + (dx < 0 ? 1 : -1);
+      if (tabs[i]) open(tabs[i], true, false);
+    });
   }
 
   // Creative filters (All / Photo / Film ...)
@@ -743,7 +957,8 @@
     function start(tile) {
       if (tile === on) return;
       stop();
-      if (!tile || !tile.dataset.preview || reduced) return;
+      // No previews on touch screens: a tap opens the work, so the clip would only cost data
+      if (!tile || !tile.dataset.preview || reduced || touchOnly.matches) return;
       on = tile;
       let v = tile.querySelector('.tile-vid');
       if (!v) {
@@ -801,6 +1016,7 @@
     // Media events don't bubble, so listen in the capture phase for every <video>
     for (const ev of ['play', 'pause', 'ended', 'volumechange']) document.addEventListener(ev, (e) => { if (e.target.tagName === 'VIDEO') update(); }, true);
     document.addEventListener('visibilitychange', update);
+    document.addEventListener('media-stopped', update);   // the viewer closed or moved off a video
     return { set(v) { on = v; update(); }, get on() { return on; }, has: !!src };
   })();
 
@@ -940,7 +1156,8 @@
      every screen is as smooth as the second: fonts, each screen laid out once,
      and every image downloaded and decoded. Then the loader hands the emblem
      over to the title screen. Shown for at least MIN_MS, at most MAX_MS. */
-  const MIN_MS = 900, MAX_MS = 3000;
+  // Phones get a shorter minimum (they are often on slower connections; no need to wait longer)
+  const MIN_MS = phone.matches ? 600 : 900, MAX_MS = phone.matches ? 2200 : 3000;
   const loader = document.querySelector('.loader');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

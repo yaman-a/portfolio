@@ -71,7 +71,8 @@ const works = defineCollection({
     cover: pic(image).optional(),
     coverAlt: z.string().optional(),   // what the cover image shows (read out by screen readers)
     gallery: z.array(photo(image)).default([]),
-    video: z.string().optional(),
+    video: z.string().optional(),     // main video (file in public/ or YouTube / Vimeo link): a Watch button + the first video tile
+    videos: z.array(video).default([]),   // more videos, shown below the photos
     preview: z.string().optional(),   // short muted clip that plays when the tile is highlighted (e.g. "video/short-film.mp4" in /public)
     links: z.array(link).default([]),
     order: z.number().optional(),

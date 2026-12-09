@@ -9,6 +9,7 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import Ransom from '../components/Ransom.astro';
 import Visual from '../components/Visual.astro';
+import VideoTile from '../components/VideoTile.astro';
 import Backdrop from '../components/Backdrop.astro';
 import Emblem from '../components/Emblem.astro';
 import '../styles/global.css';
@@ -40,26 +41,22 @@ function when(d: any) {
   if (b.now) return `${monthName(a)} ${a.y} – Present`;
   return a.y === b.y ? `${monthName(a)} – ${monthName(b)} ${a.y}` : `${monthName(a)} ${a.y} – ${monthName(b)} ${b.y}`;
 }
-// Short version for the cards, under the big year: "Jan – Apr", "Nov – Feb", "Sep – Now"
+// Short version for the cards, under the big year: "Jan – Apr", "Sep – Now".
+// Spans over more than one calendar year add short years: "Jul ’17 – Mar ’19", "Sep ’24 – Now"
+// (it may wrap after the dash; each half stays together).
+const yy = (x: any) => `’${String(x.y).slice(-2)}`;
 function whenShort(d: any) {
   const a = ym(d.start), b = ym(d.end);
   if (!a && !b) return '';
   if (!a || !b || (a.y === b.y && a.m === b.m)) { const x = (a || b)!; return x.now ? 'Now' : monthName(x); }
-  return `${monthName(a)} – ${b.now ? 'Now' : monthName(b)}`;
+  if (a.y === b.y) return `${monthName(a)} – ${b.now ? 'Now' : monthName(b)}`;
+  return `${monthName(a)}\u00a0${yy(a)}\u00a0– ${b.now ? 'Now' : `${monthName(b)}\u00a0${yy(b)}`}`;
 }
 // Projects: newest year first; within the same year, by `order` (lowest first), then the latest end month
 const byYear = (a: any, b: any) => {
   const ya = yearOf(a.data) ?? -1, yb = yearOf(b.data) ?? -1;
   const ea = ym(a.data.end || a.data.start), eb = ym(b.data.end || b.data.start);
   return yb - ya || (a.data.order ?? 999) - (b.data.order ?? 999) || (eb ? eb.y * 13 + eb.m : 0) - (ea ? ea.y * 13 + ea.m : 0);
-};
-// Videos: YouTube / Vimeo links become embedded players, anything else is a video file
-const embed = (src: string) => {
-  const yt = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vm = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-  return null;
 };
 const projects = await Promise.all(
   (await getCollection('projects', (e) => !e.data.draft)).sort(byYear)
@@ -96,7 +93,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{id.name} | Portfolio</title>
   <meta name="claude:search" content="A personal portfolio site styled like a bold game menu, in red, black and white with cut-out lettering and slash transitions. Visitors pick between an engineering portfolio of software projects and experience, and a creative portfolio of photography and film, and switch between them." />
   <meta name="description" content={id.tagline} />
@@ -116,6 +113,9 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
   <meta name="twitter:description" content={id.tagline} />
   <meta name="twitter:image" content={shareImg} />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <!-- Home-screen icon (iPhone/iPad) and app details for "Add to home screen" (Android) -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <!-- Fonts are in public/fonts; the title-screen ones start downloading right away -->
   <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/archivo-black.woff2" as="font" type="font/woff2" crossorigin />
@@ -334,7 +334,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
               <li data-kind={w.data.kind} style={`--tilt:${i % 2 ? 1.2 : -1.2}deg`}>
                 <a class="tile" href={`#creative-${w.id}`} data-preview={w.data.preview}>
                   <span class="tile-media">
-                    <Visual src={w.data.cover} label={w.data.title} alt={w.data.coverAlt} kind={kindLabel[w.data.kind]} sizes="(max-width: 820px) 100vw, 320px" />
+                    <Visual src={w.data.cover} label={w.data.title} alt={w.data.coverAlt} kind={kindLabel[w.data.kind]} sizes="(max-width: 820px) 50vw, 320px" />
                     {w.data.preview && <span class="tile-play" aria-hidden="true">Preview</span>}
                   </span>
                   <span class="tile-cap">
@@ -377,7 +377,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         </div>
         <!-- No cover = no image here: the heading and write-up use the full width -->
         {p.data.cover && (
-          <button class="zoom zoom-cover" type="button" aria-label={`Enlarge: ${p.data.coverAlt || p.data.title}`}>
+          <button class="zoom zoom-cover" type="button" aria-label={`Enlarge: ${p.data.coverAlt || p.data.title}`} data-caption={p.data.coverAlt}>
             <Visual src={p.data.cover} label={p.data.title} alt={p.data.coverAlt} kind="Project screenshot" class="detail-cover" />
           </button>
         )}
@@ -386,7 +386,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <ul class="gallery">
             {p.data.gallery.map(photo).map((g, j) => (
               <li>
-                <button class="zoom" type="button" aria-label={`Enlarge: ${g.alt || `${p.data.title}, image ${j + 1}`}`}>
+                <button class="zoom" type="button" aria-label={`Enlarge: ${g.alt || `${p.data.title}, image ${j + 1}`}`} data-caption={g.alt}>
                   <Visual src={g.src} label={`${p.data.title}, image ${j + 1}`} alt={g.alt} sizes="(max-width: 820px) 100vw, 33vw" />
                 </button>
               </li>
@@ -395,20 +395,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         )}
         {p.data.videos.length > 0 && (
           <ul class="videos">
-            {p.data.videos.map((v, j) => {
-              const url = embed(v.src);
-              const name = v.title || `${p.data.title}, video ${j + 1}`;
-              return (
-                <li>
-                  <figure class="vid">
-                    {url
-                      ? <iframe src={url} title={name} loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
-                      : <video src={v.src} poster={v.poster} controls preload="metadata" playsinline aria-label={name}></video>}
-                    {v.title && <figcaption>{v.title}</figcaption>}
-                  </figure>
-                </li>
-              );
-            })}
+            {p.data.videos.map((v, j) => <li><VideoTile v={v} name={`${p.data.title}, video ${j + 1}`} /></li>)}
           </ul>
         )}
       </section>
@@ -429,25 +416,30 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           </dl>
           {(w.data.video || w.data.links.length > 0) && (
             <p class="links">
-              {w.data.video && <a class="btn" href={w.data.video}>Watch</a>}
+              {w.data.video && <button class="btn" type="button" data-play>Watch</button>}
               {w.data.links.map((l) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
             </p>
           )}
         </div>
         <!-- Photos open in the viewer (the <dialog class="lightbox"> below) -->
-        <button class="zoom zoom-cover" type="button" aria-label={`Enlarge: ${w.data.title}`}>
+        <button class="zoom zoom-cover" type="button" aria-label={`Enlarge: ${w.data.coverAlt || w.data.title}`} data-caption={w.data.coverAlt}>
           <Visual src={w.data.cover} label={w.data.title} alt={w.data.coverAlt} kind={kindLabel[w.data.kind]} class="detail-cover" />
         </button>
         <article class="paper prose"><w.Content /></article>
         <ul class="gallery">
           {(w.data.gallery.length ? w.data.gallery : [undefined, undefined, undefined]).map(photo).map((g, j) => (
             <li>
-              <button class="zoom" type="button" aria-label={`Enlarge: ${g.alt || `${w.data.title}, image ${j + 1}`}`}>
+              <button class="zoom" type="button" aria-label={`Enlarge: ${g.alt || `${w.data.title}, image ${j + 1}`}`} data-caption={g.alt}>
                 <Visual src={g.src} label={`${w.data.title}, image ${j + 1}`} alt={g.alt} kind={kindLabel[w.data.kind]} sizes="(max-width: 820px) 100vw, 33vw" />
               </button>
             </li>
           ))}
         </ul>
+        {(w.data.video || w.data.videos.length > 0) && (
+          <ul class="videos">
+            {[...(w.data.video ? [{ src: w.data.video }] : []), ...w.data.videos].map((v, j) => <li><VideoTile v={v} name={`${w.data.title}, video ${j + 1}`} /></li>)}
+          </ul>
+        )}
       </section>
     ))}
   </main>
@@ -456,10 +448,10 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
   <dialog class="lightbox" aria-label="Photo viewer">
     <figure class="lb-fig"></figure>
     <div class="lb-bar">
-      <button class="btn ghost lb-prev" type="button"><kbd aria-hidden="true">←</kbd> Prev</button>
+      <button class="btn ghost lb-prev" type="button"><kbd aria-hidden="true">←</kbd> <span class="lb-word">Prev</span></button>
       <span class="lb-count" aria-live="polite"></span>
-      <button class="btn ghost lb-next" type="button">Next <kbd aria-hidden="true">→</kbd></button>
-      <button class="btn lb-close" type="button" autofocus><kbd class="k-close" aria-hidden="true">C</kbd> Close</button>
+      <button class="btn ghost lb-next" type="button"><span class="lb-word">Next</span> <kbd aria-hidden="true">→</kbd></button>
+      <button class="btn lb-close" type="button" autofocus><kbd class="k-close" aria-hidden="true">C</kbd><span class="lb-x" aria-hidden="true">✕</span> <span class="lb-word">Close</span></button>
     </div>
   </dialog>
 
