@@ -4,6 +4,7 @@ summary: "A modular lossless compression system for large-scale geological block
 start: "2025-07"
 end: "2025-11"
 tech: ["C++", "Python"]
+type: software
 order: 1
 ---
 

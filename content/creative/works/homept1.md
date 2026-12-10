@@ -2,7 +2,7 @@
 title: "Home pt.1"
 kind: photo
 summary: "The Levant pt.1: Jordan"
-year: 2026
+date: "2026-07"
 coverFocus: top
 cover: "./homept1/cover.jpg"
 gallery:

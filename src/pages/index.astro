@@ -7,6 +7,7 @@
 //  in /content instead.
 // ─────────────────────────────────────────────────────────────
 import { getCollection, getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
 import Ransom from '../components/Ransom.astro';
 import Visual from '../components/Visual.astro';
 import VideoTile from '../components/VideoTile.astro';
@@ -53,20 +54,37 @@ function whenShort(d: any) {
   if (a.y === b.y) return `${monthName(a)} – ${b.now ? 'Now' : monthName(b)}`;
   return `${monthName(a)}\u00a0${yy(a)}\u00a0– ${b.now ? 'Now' : `${monthName(b)}\u00a0${yy(b)}`}`;
 }
-// Projects: newest year first; within the same year, by `order` (lowest first), then the latest end month
-const byYear = (a: any, b: any) => {
-  const ya = yearOf(a.data) ?? -1, yb = yearOf(b.data) ?? -1;
-  const ea = ym(a.data.end || a.data.start), eb = ym(b.data.end || b.data.start);
-  return yb - ya || (a.data.order ?? 999) - (b.data.order ?? 999) || (eb ? eb.y * 13 + eb.m : 0) - (ea ? ea.y * 13 + ea.m : 0);
-};
+// Projects: newest first by month (the end month, or the start month if there's no end;
+// "present" counts as now; a project with only a year sorts after that year's months).
+// Same month: by `order` (lowest first). Oldest first is this list exactly reversed.
+const projKey = (d: any) => { const m = ym(d.end || d.start); return m ? m.y * 13 + m.m : (yearOf(d) ?? 0) * 13; };
+const byYear = (a: any, b: any) => projKey(b.data) - projKey(a.data) || (a.data.order ?? 999) - (b.data.order ?? 999);
 const projects = await Promise.all(
   (await getCollection('projects', (e) => !e.data.draft)).sort(byYear)
     .map(async (e) => ({ ...e, Content: (await render(e)).Content })),
 );
+// Oldest first (the Newest / Oldest switch): the newest-first list turned round, `order` included
+const oldRank = (list: any[]) => (e: any) => list.length - 1 - list.indexOf(e);
+// Works: newest `date` (or `year`) first; same month / year: by `order` (lowest first)
+const workYear = (d: any) => d.year ?? ym(d.date)?.y;
+const workKey = (d: any) => { const m = ym(d.date); return m ? m.y * 13 + m.m : (d.year ?? 0) * 13; };
+const byWorkNew = (a: any, b: any) => workKey(b.data) - workKey(a.data) || (a.data.order ?? 999) - (b.data.order ?? 999);
+const workWhen = (d: any) => { const m = ym(d.date); return m ? `${MONTHS[m.m - 1]} ${m.y}` : d.year; };
 const works = await Promise.all(
-  (await getCollection('works', (e) => !e.data.draft)).sort(byOrder)
+  (await getCollection('works', (e) => !e.data.draft)).sort(byWorkNew)
     .map(async (e) => ({ ...e, Content: (await render(e)).Content })),
 );
+const projectOld = oldRank(projects);
+const workOld = oldRank(works);
+// Project types (Software / Electrical): filter buttons appear once any project has one
+const TYPES: Record<string, string> = { software: 'Software', electrical: 'Electrical' };
+const projectTypes = Object.keys(TYPES).filter((t) => projects.some((p) => p.data.type.includes(t)));
+// Extracurriculars: clubs with their roles; the club whose latest role is newest comes first
+const roleEnd = (r: any) => { const e = ym(r.end || r.start); return e ? e.y * 13 + e.m : 0; };
+const clubs = (await getCollection('extracurriculars')).sort(
+  (a, b) => (a.data.order ?? 999) - (b.data.order ?? 999) || Math.max(...b.data.roles.map(roleEnd)) - Math.max(...a.data.roles.map(roleEnd)),
+);
+const initials = (t: string) => t.split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join('').toUpperCase();
 // Jobs are sorted newest first, using the first 4-digit year in end / start ("Present" counts as newest)
 const yr = (v: string) => (/present/i.test(v) ? 9999 : Number(v.match(/\d{4}/)?.[0] ?? 0));
 const experience = (await getCollection('experience')).sort(
@@ -239,11 +257,11 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         <p class="home-ask">Choose your path</p>
         <a class="pick pick-eng" href="#engineering" data-pick>
           <span class="pick-label">{eng.menuLabel}</span>
-          <span class="pick-sub">Software &amp; electrical engineering</span>
+          <span class="pick-sub">Software &amp; engineering</span>
         </a>
         <a class="pick pick-cre" href="#creative" data-pick>
           <span class="pick-label">{cre.menuLabel}</span>
-          <span class="pick-sub">Photography &amp; filmmaking</span>
+          <span class="pick-sub">Photography &amp; film</span>
         </a>
         {about && aboutSections.length > 0 && (
           <a class="pick pick-site" href="#site" data-pick>
@@ -286,20 +304,31 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         <div class="tabs" role="tablist" aria-label="Engineering sections">
           <button role="tab" class="tab" id="tab-eng-projects" aria-controls="panel-eng-projects" data-tab="eng-projects" aria-selected="true">Projects<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-experience" aria-controls="panel-eng-experience" data-tab="eng-experience" aria-selected="false">Experience<span class="tab-lock" aria-hidden="true"></span></button>
+          <button role="tab" class="tab" id="tab-eng-clubs" aria-controls="panel-eng-clubs" data-tab="eng-clubs" aria-selected="false">Extracurriculars<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-skills" aria-controls="panel-eng-skills" data-tab="eng-skills" aria-selected="false">Skills<span class="tab-lock" aria-hidden="true"></span></button>
+          <button role="tab" class="tab" id="tab-eng-resume" aria-controls="panel-eng-resume" data-tab="eng-resume" aria-selected="false">Resumé<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-about" aria-controls="panel-eng-about" data-tab="eng-about" aria-selected="false">About<span class="tab-lock" aria-hidden="true"></span></button>
         </div>
         <div class="emblem-slot" aria-hidden="true"></div>
       </div>
       <div class="hub-main">
         <div class="panel" role="tabpanel" id="panel-eng-projects" aria-labelledby="tab-eng-projects" data-panel="eng-projects">
+          {(projectTypes.length > 0 || projects.length > 1) && (
+            <div class="filters" role="group" aria-label="Filter and sort projects">
+              {projectTypes.length > 0 && <>
+                <button class="filter" data-filter="all" aria-pressed="true">All</button>
+                {projectTypes.map((t) => <button class="filter" data-filter={t} aria-pressed="false">{TYPES[t]}</button>)}
+              </>}
+              {projects.length > 1 && <button class="filter sort" data-sort="new" aria-label="Order: newest first (press for oldest first)">Newest first</button>}
+            </div>
+          )}
           <ul class="cards">
             {projects.map((p) => {
               // Thumbnail: a small copy of the project's cover (no cover = no thumbnail).
               // Opening the project grows it into the big cover (see pairs() in app.js).
               const thumb = p.data.cover ? { src: p.data.cover } : null;
               return (
-              <li>
+              <li data-kind={p.data.type.join(' ')} data-new={projects.indexOf(p)} data-old={projectOld(p)}>
                 <a class={`card${thumb ? ' has-thumb' : ''}`} href={`#engineering-${p.id}`}>
                   <span class="card-year">{yearOf(p.data)}{whenShort(p.data) && <span class="card-months">{whenShort(p.data)}</span>}</span>
                   <h3 class="card-title">{p.data.title}</h3>
@@ -324,6 +353,37 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
             ))}
           </ol>
         </div>
+        <div class="panel" role="tabpanel" id="panel-eng-clubs" aria-labelledby="tab-eng-clubs" data-panel="eng-clubs" hidden>
+          <ol class="timeline clubs">
+            {clubs.map((c) => (
+              <li class="job club">
+                <div class="club-head">
+                  <span class="club-logo" aria-hidden={c.data.logo ? undefined : 'true'}>
+                    {c.data.logo
+                      ? (typeof c.data.logo === 'object'
+                        ? <Image src={c.data.logo} alt={c.data.logoAlt || `${c.data.club} logo`} widths={[96, 192]} sizes="96px" />
+                        : <img src={c.data.logo} alt={c.data.logoAlt || `${c.data.club} logo`} loading="lazy" />)
+                      : <span class="club-initials">{initials(c.data.club)}</span>}
+                  </span>
+                  <div class="club-name">
+                    <h3 class="job-role">{c.data.club}</h3>
+                    {c.data.about && <p class="job-org">{c.data.about}</p>}
+                  </div>
+                </div>
+                <ol class="club-roles">
+                  {c.data.roles.map((r) => (
+                    <li>
+                      <p class="job-when">{when(r)}</p>
+                      <h4 class="club-role">{r.role}</h4>
+                      {r.points.length > 0 && <ul>{r.points.map((pt) => <li>{pt}</li>)}</ul>}
+                    </li>
+                  ))}
+                </ol>
+                {c.data.link && <p class="links"><a class="btn ghost" href={c.data.link}>Visit {c.data.club}</a></p>}
+              </li>
+            ))}
+          </ol>
+        </div>
         <div class="panel" role="tabpanel" id="panel-eng-skills" aria-labelledby="tab-eng-skills" data-panel="eng-skills" hidden>
           <div class="skills">
             {(eng.skills ?? []).map((g: any) => (
@@ -334,11 +394,31 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
             ))}
           </div>
         </div>
+        <div class="panel" role="tabpanel" id="panel-eng-resume" aria-labelledby="tab-eng-resume" data-panel="eng-resume" hidden>
+          <div class="resume">
+            <div class="resume-sheet" aria-hidden="true">
+              {eng.resumePreview
+                ? <img class="resume-page" src={eng.resumePreview} alt="" loading="lazy" decoding="async" />
+                : <div class="resume-page resume-ph"><span class="ph-tag">Resumé</span><span class="ph-kind">Placeholder: page one preview</span></div>}
+            </div>
+            <div class="resume-side">
+              <p class="lead resume-note">{eng.resumeNote || 'My resumé, one click away.'}</p>
+              <p class="links">
+                {eng.resume
+                  ? <>
+                      <a class="btn" href={eng.resume} download>Download resumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>
+                      <a class="btn ghost" href={eng.resume} target="_blank" rel="noopener">Open in a new tab</a>
+                    </>
+                  : <span class="resume-missing">PLACEHOLDER: set <code>resume</code> in site.yaml</span>}
+              </p>
+            </div>
+          </div>
+        </div>
         <div class="panel" role="tabpanel" id="panel-eng-about" aria-labelledby="tab-eng-about" data-panel="eng-about" hidden>
           <div class="paper">
             {paras(eng.about).map((lines) => <p class="lead">{lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>)}
             <p class="links">
-              {eng.resume && <a class="btn" href={eng.resume} download>Download résumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>}
+              {eng.resume && <a class="btn" href={eng.resume} download>Download resumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>}
               <a class="btn" href={`mailto:${id.email}`}>{id.email}</a>
               {id.links.map((l: any) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
             </p>
@@ -372,15 +452,18 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
               </figcaption>
             </figure>
           )}
-          {kinds.length > 1 && (
-            <div class="filters" role="group" aria-label="Filter works">
-              <button class="filter" data-filter="all" aria-pressed="true">All</button>
-              {kinds.map((k) => <button class="filter" data-filter={k} aria-pressed="false">{kindLabel[k]}</button>)}
+          {(kinds.length > 1 || works.length > 1) && (
+            <div class="filters" role="group" aria-label="Filter and sort works">
+              {kinds.length > 1 && <>
+                <button class="filter" data-filter="all" aria-pressed="true">All</button>
+                {kinds.map((k) => <button class="filter" data-filter={k} aria-pressed="false">{kindLabel[k]}</button>)}
+              </>}
+              {works.length > 1 && <button class="filter sort" data-sort="new" aria-label="Order: newest first (press for oldest first)">Newest first</button>}
             </div>
           )}
           <ul class="grid">
             {works.map((w, i) => (
-              <li data-kind={w.data.kind} style={`--tilt:${i % 2 ? 1.2 : -1.2}deg`}>
+              <li data-kind={w.data.kind} data-new={i} data-old={workOld(w)} style={`--tilt:${i % 2 ? 1.2 : -1.2}deg`}>
                 <a class="tile" href={`#creative-${w.id}`} data-preview={w.data.preview}>
                   <span class="tile-media">
                     <Visual src={w.data.cover} label={w.data.title} alt={w.data.coverAlt} kind={kindLabel[w.data.kind]} sizes="(max-width: 820px) 50vw, 320px" crop={4 / 5} focus={w.data.coverFocus} />
@@ -388,7 +471,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
                   </span>
                   <span class="tile-cap">
                     <h3 class="tile-title">{w.data.title}</h3>
-                    <span class="tile-meta">{kindLabel[w.data.kind]}{w.data.year && <> · {w.data.year}</>}</span>
+                    <span class="tile-meta">{kindLabel[w.data.kind]}{workWhen(w.data) && <> · {workWhen(w.data)}</>}</span>
                   </span>
                 </a>
               </li>
@@ -419,6 +502,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <p class="detail-sum">{p.data.summary}</p>
           <dl class="meta">
             {when(p.data) ? <div><dt>When</dt><dd>{when(p.data)}</dd></div> : yearOf(p.data) && <div><dt>Year</dt><dd>{yearOf(p.data)}</dd></div>}
+            {p.data.type.length > 0 && <div><dt>Type</dt><dd>{p.data.type.map((t) => TYPES[t]).join(' + ')}</dd></div>}
             {p.data.role && <div><dt>Role</dt><dd>{p.data.role}</dd></div>}
             {p.data.tech.length > 0 && <div><dt>Built with</dt><dd>{p.data.tech.join(' / ')}</dd></div>}
           </dl>
@@ -460,7 +544,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <p class="detail-sum">{w.data.summary}</p>
           <dl class="meta">
             <div><dt>Type</dt><dd>{kindLabel[w.data.kind]}</dd></div>
-            {w.data.year && <div><dt>Year</dt><dd>{w.data.year}</dd></div>}
+            {w.data.date ? <div><dt>When</dt><dd>{workWhen(w.data)}</dd></div> : w.data.year && <div><dt>Year</dt><dd>{w.data.year}</dd></div>}
             {w.data.role && <div><dt>Role</dt><dd>{w.data.role}</dd></div>}
           </dl>
           {(w.data.video || w.data.links.length > 0) && (

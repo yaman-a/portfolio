@@ -25,6 +25,7 @@ engineering:
     I have a strong interest in FPGAs and Hardware, Radio Frequencies (RF), Computer Vision and Machine Learning, and a great love for creating and combining all my different interests :)
 
   resume: "resume.pdf"                        # e.g. "resume.pdf" placed in /public
+  resumePreview: "resume.png"
   skills:                        
     - group: "Languages"
       items: ["C/C++", "Python", "JavaScript", "Bash", "MATLAB"]

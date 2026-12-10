@@ -4,6 +4,7 @@ summary: "A game involving real-world movement to avoid obstacles"
 start: "2024-03"
 end: "2024-03"
 tech: ["Godot", "GDScript", "Python"]
+type: software
 order: 1
 links:
     - { label: "Source", url: "https://github.com/rayokamoto/unihack" }

@@ -5,6 +5,7 @@ start: "2026-10"
 end: "2026-10"
 tech: ["SystemVerilog", "C++", "Vivado", "Verilator", "Basys3 (Artix7)"]
 order: 2
+type: [software, electrical]
 links:
     - { label: "Source", url: "https://github.com/yaman-a/sobel-accelerator" }
 cover: "./sobel-fpga/board.jpg"

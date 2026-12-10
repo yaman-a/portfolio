@@ -49,6 +49,7 @@ const projects = defineCollection({
     start: month.optional(),           // first month you worked on it, e.g. "2025-01"
     end: month.optional(),             // last month, e.g. "2025-04", or "present"
     role: z.string().optional(),
+    type: z.preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(z.enum(['software', 'electrical'])).default([])),   // software, electrical, or both: [software, electrical]
     tech: z.array(z.string()).default([]),
     links: z.array(link).default([]),
     cover: pic(image).optional(),
@@ -74,6 +75,27 @@ const experience = defineCollection({
   }),
 });
 
+// content/engineering/extracurriculars.yaml: clubs, teams and societies, each with its logo
+// and the roles you held there (newest club first, roles in the order you list them)
+const role = z.strictObject({
+  role: z.string(),
+  start: month,                      // "YYYY-MM"
+  end: month.optional(),             // "YYYY-MM" or "present"; leave out for a single month
+  points: z.array(z.string()).default([]),
+});
+const extracurriculars = defineCollection({
+  loader: file('./content/engineering/extracurriculars.yaml'),
+  schema: ({ image }) => z.object({
+    club: z.string(),
+    logo: pic(image).optional(),     // path relative to the .yaml file, e.g. "./clubs/robotics.png"
+    logoAlt: z.string().optional(),
+    about: z.string().optional(),    // one line on what the club does
+    link: z.string().optional(),
+    roles: z.array(role).min(1),
+    order: z.number().optional(),
+  }),
+});
+
 // content/creative/works/*.md: one file per photo set, film, or other piece.
 const works = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './content/creative/works' }),
@@ -81,6 +103,7 @@ const works = defineCollection({
     title: z.string(),
     kind: z.enum(['photo', 'film', 'design', 'other']),
     summary: z.string(),
+    date: month.optional(),           // "YYYY-MM": shown on the tile and used to sort (newest first); sets the year too
     year: z.number().optional(),
     role: z.string().optional(),
     cover: pic(image).optional(),
@@ -96,4 +119,4 @@ const works = defineCollection({
   }),
 });
 
-export const collections = { site, projects, experience, works, aboutSite };
+export const collections = { site, projects, experience, extracurriculars, works, aboutSite };

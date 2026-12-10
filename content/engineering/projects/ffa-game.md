@@ -5,6 +5,7 @@ start: "2017-07"
 end: "2019-03"
 tech: ["Lua 2.0"]
 order: 1
+type: software
 links:
     - { label: "Source", url: "https://github.com/yaman-a/Battle-Box" }
 cover: "./ffa-game/ffa-game-cover.jpg"

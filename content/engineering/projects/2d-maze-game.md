@@ -4,6 +4,7 @@ summary: "A 2D game where you must reach the end of the maze to rescue the cat!"
 start: "2023-09"
 end: "2023-10"
 tech: ["C++", "SFML"]
+type: software
 order: 1
 links:
     - { label: "Source", url: "https://github.com/Shas-9/Labyrinth-game" }

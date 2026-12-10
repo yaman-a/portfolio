@@ -110,7 +110,9 @@
   const SOUNDED = 'a.card, a.tile, .zoom, .btn, .filter, [data-pick], [role="tab"], .set-btn, .switch, .logo, .back, .prose a';
   let ticked = null;
   const tick = (el) => { if (el && el !== ticked) { ticked = el; Sound.play('move'); } };
-  addEventListener('pointerover', (e) => tick(e.target.closest?.(SOUNDED)));
+  // (mouse and pen only: a finger has no hover, so on touch screens a tap makes just its one press sound,
+  //  and a scroll that starts on a button makes none)
+  addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') tick(e.target.closest?.(SOUNDED)); });
   const names = { engineering: 'Creative', creative: 'Engineering' };
   let current = null;
   let busy = false;
@@ -759,22 +761,36 @@
     const q = (sel) => [...screen.querySelectorAll(sel)];
     return [...q('.zoom-cover'), ...q('.detail-head .links :is(a, button)'), ...q('.prose a'), ...q('.gallery .zoom'), ...q('.videos .zoom')];
   };
-  // Nearest item in a direction, by on-screen position
-  function nearest(from, items, dx, dy) {
-    const a = from.getBoundingClientRect();
-    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
-    let best = null, score = Infinity;
+
+  // Where an item sits in the page's layout, ignoring tilts, lifts and wobbles (CSS transforms),
+  // so a highlighted or tilted tile still counts as being in its own row
+  function layoutBox(el) {
+    let x = 0, y = 0;
+    for (let n = el; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, cx: x + el.offsetWidth / 2 };
+  }
+  // ↑↓ in a list or grid: the next row that way (rows = items whose tops line up), at the item
+  // closest across. Worked out from the layout at the moment of the key press, so it follows
+  // however many tiles fit in a row at the current window size.
+  // ←→: the next item in the same row (nothing if it's the row's end)
+  function alongRow(from, items, dx) {
+    const a = layoutBox(from);
+    let best = null, bd = Infinity;
     for (const it of items) {
-      if (it === from) continue;
-      const b = it.getBoundingClientRect();
-      const vx = b.left + b.width / 2 - ax, vy = b.top + b.height / 2 - ay;
-      const along = vx * dx + vy * dy;
-      const side = Math.abs(vx * dy - vy * dx);
-      if (along <= 4 || along < side * .5) continue; // must lie roughly in that direction
-      const sc = along + side * 2.5;
-      if (sc < score) { score = sc; best = it; }
+      if (it === from || !it.offsetParent) continue;
+      const b = layoutBox(it), d = (b.cx - a.cx) * dx;
+      if (Math.abs(b.y - a.y) <= 6 && d > 4 && d < bd) { best = it; bd = d; }
     }
     return best;
+  }
+  function rowBeyond(from, items, dy) {
+    const a = layoutBox(from);
+    const others = items.filter((it) => it !== from && it.offsetParent).map((it) => ({ it, b: layoutBox(it) }));
+    const ahead = others.filter(({ b }) => (b.y - a.y) * dy > 6);
+    if (!ahead.length) return null;
+    const rowY = dy > 0 ? Math.min(...ahead.map(({ b }) => b.y)) : Math.max(...ahead.map(({ b }) => b.y));
+    const row = ahead.filter(({ b }) => Math.abs(b.y - rowY) <= 6);
+    return row.reduce((p, q) => (Math.abs(q.b.cx - a.cx) < Math.abs(p.b.cx - a.cx) ? q : p)).it;
   }
 
   // Key legend: only the keys that do something right now. (Esc works wherever C does.)
@@ -801,7 +817,7 @@
       const on = document.activeElement;
       list = on.matches('.panel')
         ? [['↑↓', 'Scroll'], ['C', 'Menu'], ['Q', 'Switch']]    // reading a section with nothing to pick
-        : [['←↑↓→', 'Move'], ['Enter', on.matches('.filter') ? 'Filter' : 'Open'], ['C', 'Menu'], ['Q', 'Switch']];
+        : [['←↑↓→', 'Move'], ['Enter', on.matches('.sort') ? 'Sort' : on.matches('.filter') ? 'Filter' : 'Open'], ['C', 'Menu'], ['Q', 'Switch']];
     } else {
       list = [['↑↓', 'Section']];
       if (hubParts(screen).items.length) list.push(['→', 'Browse']);
@@ -889,7 +905,7 @@
         // that sit side by side on screen; everything else (the cover, each link in the write-up)
         // is a row of its own.
         const rows = [];
-        const top = (el) => el.getBoundingClientRect().top;
+        const top = (el) => layoutBox(el).y;
         for (const it of items) {
           const last = rows[rows.length - 1]?.at(-1);
           const sameRow = last && (
@@ -898,7 +914,7 @@
           if (sameRow) rows[rows.length - 1].push(it); else rows.push([it]);
         }
         // in a row of photos, the one most directly above / below (by the middle of each)
-        const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+        const mid = (el) => layoutBox(el).cx;
         const under = (row, from) => row.reduce((a, b) => (Math.abs(mid(b) - mid(from)) < Math.abs(mid(a) - mid(from)) ? b : a));
         let n = null;
         if (on) {
@@ -964,7 +980,12 @@
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
     if (dir) {
       e.preventDefault();
-      const next = nearest(document.activeElement, items, ...dir);
+      // along the filter row (All / … / Newest first), ← → go button to button
+      const row = dir[0] && document.activeElement.closest('.filters');
+      const sib = row && [...row.querySelectorAll('.filter')][[...row.querySelectorAll('.filter')].indexOf(document.activeElement) + dir[0]];
+      // ↑↓ go to the next row that way (even if it isn't straight above / below, like the filter row
+      // over a wide card), at the item closest across; only past the top / bottom row does it loop round
+      const next = sib || (dir[1] ? rowBeyond(document.activeElement, items, dir[1]) : alongRow(document.activeElement, items, dir[0]));
       if (next) focusItem(next, items);
       else if (k === 'ArrowLeft') { Sound.play('back'); selTab.focus({ preventScroll: true }); scrollTop(); }
       // nothing further that way: wrap round (bottom of the list ↔ top)
@@ -983,6 +1004,9 @@
     const hub = list.closest('.hub');
     const open = (tab, animate, byKeys) => {
       if (animate && tab.getAttribute('aria-selected') === 'true') return;
+      // Phones: the section you're leaving slides out (to the left) while the new one comes in,
+      // instead of vanishing at once
+      const leaving = animate && phone.matches && !reduced ? hub.querySelector('.panel:not([hidden])') : null;
       tabs.forEach((t) => {
         const on = t === tab;
         t.setAttribute('aria-selected', on);
@@ -991,6 +1015,17 @@
         panel.hidden = !on;
         if (on && animate) replay(panel, 'enter', 1000, true);
       });
+      if (leaving && leaving.hidden) {
+        clearTimeout(leaving._out);
+        leaving.hidden = false;
+        leaving.inert = true;
+        leaving.classList.add('panel-out');
+        leaving._out = setTimeout(() => {
+          leaving.classList.remove('panel-out');
+          leaving.inert = false;
+          leaving.hidden = !tabs.some((t) => t.dataset.tab === leaving.dataset.panel && t.getAttribute('aria-selected') === 'true');
+        }, 240);
+      }
       if (animate) { Sound.play(byKeys ? 'move' : 'ok'); scrollTop(); setStamp(hub); hints(hub); zone(); announce(hub); }
       // Phones: the tabs are one sideways-scrolling row, so bring the chosen one into view
       if (phone.matches) list.scrollTo({ left: tab.offsetLeft - 16, behavior: behavior() });
@@ -1013,21 +1048,50 @@
     });
   }
 
-  // Creative filters (All / Photo / Film ...)
+  // Filters (Works: All / Photo / Film ...; Projects: All / Software / Electrical) and the
+  // Newest first / Oldest first switch. An item can be of several kinds (data-kind="software electrical").
   for (const group of document.querySelectorAll('.filters')) {
     const panel = group.closest('.panel');
-    const items = panel.querySelectorAll('[data-kind]');
+    const list = panel.querySelector('.grid, .cards');
+    const renumber = () => {
+      let n = 0;
+      [...list.children].forEach((it, j) => {
+        if (it.style.getPropertyValue('--tilt')) it.style.setProperty('--tilt', `${j % 2 ? 1.2 : -1.2}deg`);
+        if (!it.hidden) it.style.setProperty('--i', n++);
+      });
+      replay(list, 'refilter', 900);
+    };
     group.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-sort]');
+      if (s) {
+        const old = s.dataset.sort === 'new';
+        s.dataset.sort = old ? 'old' : 'new';
+        s.textContent = old ? 'Oldest first' : 'Newest first';
+        s.setAttribute('aria-label', old ? 'Order: oldest first (press for newest first)' : 'Order: newest first (press for oldest first)');
+        const key = old ? 'old' : 'new';
+        const had = list.contains(document.activeElement) ? document.activeElement : null;
+        [...list.children].sort((a, b) => a.dataset[key] - b.dataset[key]).forEach((li) => list.append(li));
+        if (had) had.focus({ preventScroll: true });   // moving an element drops its focus
+        renumber();
+        return;
+      }
       const b = e.target.closest('[data-filter]');
       if (!b) return;
       group.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-      let n = 0;
-      items.forEach((it) => {
-        it.hidden = b.dataset.filter !== 'all' && it.dataset.kind !== b.dataset.filter;
-        if (!it.hidden) it.style.setProperty('--i', n++);
-      });
-      replay(panel.querySelector('.grid'), 'refilter', 900);
+      const f = b.dataset.filter;
+      for (const it of list.children) it.hidden = f !== 'all' && !(it.dataset.kind || '').split(' ').includes(f);
+      renumber();
     });
+  }
+
+  // Links to other sites open in a new tab (this page, mail and downloads stay as they are)
+  for (const a of document.querySelectorAll('a[href]')) {
+    let u;
+    try { u = new URL(a.getAttribute('href'), location.href); } catch { continue; }
+    if (/^https?:$/.test(u.protocol) && u.origin !== location.origin && !a.hasAttribute('download')) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
   }
 
   /* ───────── Showreel: plays (muted, looping) while it's on screen ─────────

@@ -2,7 +2,7 @@
 
 Everything you see on the site comes from plain text files in `content/` plus the media you put in `public/` or next to your content files. You never need to touch `src/` to add content.
 
-**The loop:** run `npm run dev`, open http://localhost:4321, and edit a file. The page reloads when you save. If you make a typo in a field name or leave out a required field, the terminal shows an error naming the file and the field. Field names must match exactly, capitals included (`coverFocus`, not `coverfocus`).
+**The loop:** run `npm run dev`, open http://localhost:4321, and edit a file. The page reloads when you save. If you make a typo in a field name or leave out a required field, the terminal shows an error naming the file and the field. Field names must match exactly, capitals included (`coverFocus`, not `coverfocus`). Links to other sites always open in a new tab.
 
 **Two YAML rules that catch everyone:**
 - Indent with spaces, never tabs, and keep items at the same level lined up.
@@ -36,7 +36,9 @@ This one file holds everything that isn't a project, a work or a job. It has thr
 | `menuLabel` | yes | The big word on the title-screen pick ("Engineer"). |
 | `headline` | yes | Italic line under the "Engineering" title. |
 | `about` | yes | The paragraph on Engineering → About. |
-| `resume` | no | A file in `public/`, e.g. `"resume.pdf"`. Adds a "Download résumé (PDF)" button. Leave `""` to hide it. |
+| `resume` | no | A file in `public/`, e.g. `"resume.pdf"`. Fills the Resumé tab (Download + Open in a new tab) and adds a "Download resumé (PDF)" button to About. Leave `""` and the Resumé tab shows a placeholder. |
+| `resumePreview` | no | A picture of your resumé's first page in `public/`, e.g. `"resume.png"`, shown big and tilted on the Resumé tab. (Export page 1 of the PDF as PNG, about 1200px wide.) Without it you see a placeholder page. |
+| `resumeNote` | no | The short line beside the preview. Default "My resumé, one click away." |
 | `skills` | no | Groups on Engineering → Skills. Each group has a `group` name and a list of `items`. |
 
 ### creative
@@ -76,6 +78,7 @@ engineering:
     Two or three sentences about you as an engineer: what you studied,
     what you like building, and what kind of work you're looking for.
   resume: "resume.pdf"
+  resumePreview: "resume.png"
   skills:
     - group: "Languages"
       items: ["Python", "TypeScript", "C++"]
@@ -136,6 +139,45 @@ Shown on Engineering → Experience. Order doesn't matter: the site sorts by dat
 
 ---
 
+## 2b. Clubs and teams: `content/engineering/extracurriculars.yaml`
+
+Engineering → Extracurriculars. One entry per club, team or society, with its logo and every role you held there on a small timeline. The club whose latest role is newest comes first (set `order` to override).
+
+**Steps**
+1. Put each logo in `content/engineering/clubs/` (PNG with a transparent background or SVG; square works best).
+2. Copy the template below for each club. List its roles newest first.
+3. No logo yet? Leave `logo` out and the club's initials show instead.
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | Any unique short word. |
+| `club` | yes | The club's name. |
+| `logo` | no | Path relative to the .yaml file, e.g. `"./clubs/robotics.png"`. |
+| `logoAlt` | no | Defaults to "<club> logo". |
+| `about` | no | One line on what the club does. |
+| `link` | no | The club's website; adds a "Visit" button. |
+| `roles` | yes | Each role: `role`, `start` (`"YYYY-MM"`), `end` (`"YYYY-MM"` or `"present"`; leave out for one month), and optional `points` (bullets). |
+| `order` | no | Lower numbers first, before the automatic order. |
+
+### Template
+
+```yaml
+- id: robotics-club
+  club: "Robotics Club"
+  logo: "./clubs/robotics.png"
+  about: "We build robots for the national competition."
+  link: "https://example.com"
+  roles:
+    - role: "President"
+      start: "2025-09"
+      end: "present"
+      points:
+        - "Grew the team from 12 to 30 members."
+    - role: "Electrical Lead"
+      start: "2024-09"
+      end: "2025-08"
+```
+
 ## 3. Engineering projects: `content/engineering/projects/*.md`
 
 One file per project. Each becomes a card on Engineering → Projects and its own page.
@@ -155,6 +197,7 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 | `start` | no | First month you worked on it, `"YYYY-MM"`, e.g. `"2025-01"`. |
 | `end` | no | Last month, e.g. `"2025-04"`, or `"present"` if it's ongoing. Shown as "Jan – Apr" on the card and "Jan – Apr 2025" on the page. |
 | `role` | no | e.g. "Solo developer". |
+| `type` | no | `software`, `electrical`, or both: `[software, electrical]`. Adds the All / Software / Electrical filter buttons on Engineering → Projects (once any project has a type) and a "Type" line on the page. A project of both types shows under either button. |
 | `tech` | no | List of tools; shown as chips and "Built with". |
 | `links` | no | Buttons on the project page (demo, source, paper…). |
 | `cover` | no | Image path, e.g. `"./weather-station/cover.jpg"`. |
@@ -162,7 +205,7 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 | `coverFocus` | no | Which part of the cover to keep where it's shown cropped (the list thumbnail and the page's cover): `top`, `bottom`, `left`, `right`, `center`, `top left` etc., or two percentages like `"50% 20%"` (left→right, top→bottom). Leave it out and the crop finds the subject by itself. |
 | `gallery` | no | More photos, shown below the write-up, each whole at its own shape. Each opens in the full-screen viewer. Path, or `{ src, alt }`. |
 | `videos` | no | Videos below the photos, shown as stills with a play badge; each plays in the full-screen viewer (like the photos). Each is `{ src, title, poster }`. `src` is a file in `public/` (e.g. `"video/demo.mp4"`) or a YouTube / Vimeo link. `poster` (optional) is an image in `public/` (jpg, png, webp or gif); without one, a file shows its first frame and YouTube shows its own thumbnail. `title` is shown under the still and as the caption. |
-| `order` | no | Projects are sorted by year (newest first), then by `order` within the same year (lowest first). |
+| `order` | no | Projects are sorted newest first by month (the `end` month, or `start` if there's no end; `"present"` counts as now; a project with only a `year` comes after that year's dated ones). Projects from the same month are ordered by `order`, lowest first. The "Newest first" button turns the whole list round, `order` included. |
 | `draft` | no | `true` hides the project. |
 
 ### Template
@@ -219,7 +262,8 @@ One file per photo series, film or piece. Each becomes a tile on Creative → Wo
 | `title` | yes | |
 | `kind` | yes | `photo`, `film`, `design` or `other`. |
 | `summary` | yes | One line. |
-| `year` | no | A number. |
+| `date` | no | The month it's from, `"YYYY-MM"`, e.g. `"2026-03"`. Shown on the tile ("Photo · Mar 2026") and the page, and used to sort: newest first (the "Newest first" button flips it). Replaces `year`. |
+| `year` | no | A number, if you don't want to give a month. Works with only a year sort after those with a month in the same year. |
 | `role` | no | e.g. "Director, DP". |
 | `cover` | no | The tile image and the big image on the page. |
 | `coverAlt` | no | Description of the cover. |
@@ -229,7 +273,7 @@ One file per photo series, film or piece. Each becomes a tile on Creative → Wo
 | `videos` | no | More videos, same format as for projects: `{ src, title, poster }`. |
 | `preview` | no | Short clip in `public/video/`, e.g. `"video/short-film.mp4"`. |
 | `links` | no | Extra buttons (behind the scenes, client, press…). |
-| `order` | no | Lower numbers first. |
+| `order` | no | Breaks ties: works from the same month (or year) are ordered by it, lowest first. "Oldest first" turns the whole list round, `order` included. |
 | `draft` | no | `true` hides it. |
 
 ### Template: photo series
@@ -295,7 +339,7 @@ The third option on the title screen. It is only reachable from there (the switc
 |---|---|---|
 | Project / work photos | Next to the `.md` file, e.g. `content/creative/works/city-nights/01.jpg` | `"./city-nights/01.jpg"` |
 | Showreel and film previews | `public/video/` | `"video/showreel.mp4"` |
-| Résumé | `public/resume.pdf` | `resume: "resume.pdf"` |
+| Resumé | `public/resume.pdf` | `resume: "resume.pdf"` |
 | Sounds | `public/sounds/` | `"sounds/hover.wav"` |
 | Music | `public/music/` | `"music/theme.mp3"` |
 | Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/share-[v].png.ts`). Delete any old `public/og.png` |

@@ -1,0 +1,38 @@
+# One entry per club, team or society. Clubs are shown newest first (by their latest role).
+# Every entry needs a unique id (any short word). Logos go in content/engineering/clubs/
+# (PNG or SVG, square works best); leave logo out to show the club's initials instead.
+- id: cs-club
+  club: "Adelaide University Computer Science Club"
+  logo: "./clubs/csclub-logo.png"
+  roles:
+    - role: "Executive Advisor"
+      start: "2025-10"
+      end: "2026-10"
+      # points:
+      #   - "PLACEHOLDER: what you led or changed."
+    - role: "President"
+      start: "2024-10"
+      end: "2025-10"
+    - role: "Social Media & Marketing Manager"
+      start: "2024-03"
+      end: "2024-10"
+- id: eeesau
+  club: "Electrical and Electronic Engineering Society of Adelaide University"
+  logo: "./clubs/eeesau-blue.png"
+  roles:
+    - role: "Vice President"
+      start: "2026-11"
+      end: "Present"
+    - role: "Major Events Officer"
+      start: "2025-09"
+      end: "2026-11"
+- id: auss
+  club: "Adelaide University Space Society"
+  # logo: "./clubs/eeesau-blue.png"
+  roles:
+    - role: "Vice President"
+      start: "2026-10"
+      end: "Present"
+    - role: "Events Lead"
+      start: "2025-10"
+      end: "2026-10"

@@ -2,7 +2,7 @@
 title: "Home pt.2"
 kind: photo
 summary: "The Levant pt.2: Palestine"
-year: 2026
+date: "2026-07"
 coverFocus: top
 cover: "./homept2/cover.JPEG"
 gallery:

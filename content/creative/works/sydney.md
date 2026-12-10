@@ -2,7 +2,7 @@
 title: "Sydney"
 kind: photo
 summary: "Photos I took on a trip to Sydney"
-year: 2026
+date: "2026-02"
 cover: "./sydney/cover.jpg"
 gallery:
   - "./sydney/1.jpg"

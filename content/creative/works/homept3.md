@@ -2,7 +2,7 @@
 title: "Home pt.3"
 kind: photo
 summary: "The Levant pt.3: Syria"
-year: 2026
+date: "2026-07"
 coverFocus: top
 cover: "./homept3/cover.JPG"
 gallery:
