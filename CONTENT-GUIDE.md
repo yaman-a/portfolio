@@ -275,7 +275,19 @@ Logline, crew, festivals, and what you learned.
 
 ---
 
-## 5. Where images and videos go
+## 5. The "About this site" page: `content/about-site.md`
+
+The third option on the title screen. It is only reachable from there (the switch button and <kbd>Q</kbd> stay between the two portfolios), and <kbd>C</kbd> / <kbd>Esc</kbd> goes back to the title screen.
+
+- The fields at the top set the page title (`title`), the title-screen option (`menuLabel`, `menuSub`) and the line under the title (`headline`).
+- Below them, every `## Heading` starts a section, shown as a tab. Keep headings short (one to three words) so they fit the tab list. Add, remove or reorder sections freely.
+- Section text is normal Markdown: paragraphs, **bold**, *italic*, [links](https://example.com), lists. `<kbd>Q</kbd>` draws a key.
+- Put the exact credit and licence for every music track in the credits section. Most licences require it.
+- Delete the file (or every `##` section) to remove the page and its title-screen option.
+
+---
+
+## 6. Where images and videos go
 
 | What | Where | How you refer to it |
 |---|---|---|
@@ -284,7 +296,7 @@ Logline, crew, festivals, and what you learned.
 | Résumé | `public/resume.pdf` | `resume: "resume.pdf"` |
 | Sounds | `public/sounds/` | `"sounds/hover.wav"` |
 | Music | `public/music/` | `"music/theme.mp3"` |
-| Link-preview image | `public/og.png` (1200 × 630) | replace the file |
+| Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/og.png.ts`) |
 | Browser tab icon | `public/favicon.svg` | replace the file |
 
 - **Photos:** upload full-size JPGs or PNGs. Each one is resized into several sizes and converted to WebP when the site is built, so visitors only download what their screen needs. Paths that start with `./` are relative to the `.md` file.
@@ -293,18 +305,18 @@ Logline, crew, festivals, and what you learned.
 
 ---
 
-## 6. Sounds and music (optional)
+## 7. Sounds and music (optional)
 
 - **Menu sounds** are built in, and visitors switch them on in Settings. To use your own, add `sounds:` under `identity` with any of the slots `move` (highlight moves), `ok` (open or pick), `back`, `switch` (change portfolio) and `info` (secret card). Slots you leave out keep the built-in sound.
 - **Background music:** add `music:` (and optionally `musicVolume:`) under `identity`. A "Background music" toggle then appears in Settings, off by default. It loops quietly, and pauses while a video with sound plays or the tab is in the background.
 
 ---
 
-## 7. Check it and publish
+## 8. Check it and publish
 
 1. `npm run dev` and click through every screen, including each project and work page. Try the keyboard too.
 2. `npm run build` to make sure the finished site builds without errors.
 3. Commit and push to `main`. The GitHub Action builds and publishes the site to `https://<your-user>.github.io/<repo>/` in a minute or two. The **Actions** tab shows progress and any errors.
-4. Share the link. Apps show `public/og.png` with your name and tagline as the preview.
+4. Share the link. Apps show a preview picture with your name, plus your tagline.
 
 **If the build fails:** the error message names the file and the field. The usual causes are a tab character in YAML, a missing quote, a `year` written in quotes (it must be a plain number), a `kind` that isn't one of the four allowed values, or an image path that doesn't match the file name exactly (paths are case-sensitive on GitHub).

@@ -1,7 +1,8 @@
 ---
 title: "Text-based Minesweeper"
 summary: "A fully text based version of Minesweeper, built entirely in MATLAB"
-year: 2023
+start: "2023-03"
+end: "2023-04"
 tech: ["MATLAB"]
 order: 2
 links:

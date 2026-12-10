@@ -86,6 +86,22 @@ const reel = cre.showreel === false ? null : (cre.showreel ?? {});
 const paras = (t: string = '') => String(t).trim().split(/\n\s*\n/).map((p) => p.split('\n'));
 // Background music (optional, off until the visitor switches it on in Settings)
 const music = id.music || '';
+// "About this site" page (content/about-site.md): every "## Heading" starts a section (a tab)
+const aboutEntry = (await getCollection('aboutSite'))[0];
+const about = aboutEntry?.data;
+const slug = (t: string) => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+const aboutSections = (() => {
+  const html = aboutEntry?.rendered?.html ?? '';
+  const parts = html.split(/<h2[^>]*>([\s\S]*?)<\/h2>/);
+  const out: { title: string; id: string; html: string }[] = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const title = parts[i].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10))).trim();
+    let id = `site-${slug(title)}`;
+    while (out.some((o) => o.id === id)) id += '-2';
+    out.push({ title, id, html: parts[i + 1].trim() });
+  }
+  return out;
+})();
 // Gallery entries can be a path or { src, alt }
 const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.format ? { src: g } : g);
 ---
@@ -97,7 +113,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
   <title>{id.name} | Portfolio</title>
   <meta name="claude:search" content="A personal portfolio site styled like a bold game menu, in red, black and white with cut-out lettering and slash transitions. Visitors pick between an engineering portfolio of software projects and experience, and a creative portfolio of photography and film, and switch between them." />
   <meta name="description" content={id.tagline} />
-  <!-- Link previews (the image is public/og.png, 1200 × 630) -->
+  <!-- Link previews (the image, og.png at 1200 × 630, is drawn from your name by src/pages/og.png.ts) -->
   <meta name="theme-color" content="#e5202e" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content={shareTitle} />
@@ -105,7 +121,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
   <meta property="og:image" content={shareImg} />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Cut-out red and white lettering spelling Portfolio, beside a gear and a camera aperture" />
+  <meta property="og:image:alt" content={`Cut-out red and white lettering spelling ${id.name}, labelled Portfolio, beside a gear and a camera aperture`} />
   {pageUrl && <meta property="og:url" content={pageUrl} />}
   {pageUrl && <link rel="canonical" href={pageUrl} />}
   <meta name="twitter:card" content="summary_large_image" />
@@ -215,7 +231,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         <Ransom text={id.name} size="xl" tag="h1" />
         <p class="tagline"><span>{id.tagline}</span></p>
       </div>
-      <nav class="home-menu" aria-label="Choose a portfolio">
+      <nav class="home-menu" aria-label="Main menu">
         <p class="home-ask">Choose your path</p>
         <a class="pick pick-eng" href="#engineering" data-pick>
           <span class="pick-label">{eng.menuLabel}</span>
@@ -225,9 +241,38 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <span class="pick-label">{cre.menuLabel}</span>
           <span class="pick-sub">Photography &amp; film</span>
         </a>
+        {about && aboutSections.length > 0 && (
+          <a class="pick pick-site" href="#site" data-pick>
+            <span class="pick-label">{about.menuLabel}</span>
+            {about.menuSub && <span class="pick-sub">{about.menuSub}</span>}
+          </a>
+        )}
       </nav>
       <div class="emblem-slot emblem-slot-home" aria-hidden="true"></div>
     </section>
+
+    <!-- ═════════ ABOUT THIS SITE (content/about-site.md; only reachable from the title screen) ═════════ -->
+    {about && aboutSections.length > 0 && (
+      <section class="screen hub site" data-screen="site" data-mode="site" data-sub="This site">
+        <div class="hub-side">
+          <Ransom text={about.title} size="lg" tag="h2" seed={7} />
+          {about.headline && <p class="hub-headline">{about.headline}</p>}
+          <div class="tabs" role="tablist" aria-label="About this site">
+            {aboutSections.map((sec, i) => (
+              <button role="tab" class="tab" id={`tab-${sec.id}`} aria-controls={`panel-${sec.id}`} data-tab={sec.id} aria-selected={i === 0 ? 'true' : 'false'}>{sec.title}<span class="tab-lock" aria-hidden="true"></span></button>
+            ))}
+          </div>
+          <div class="emblem-slot" aria-hidden="true"></div>
+        </div>
+        <div class="hub-main">
+          {aboutSections.map((sec, i) => (
+            <div class="panel" role="tabpanel" id={`panel-${sec.id}`} aria-labelledby={`tab-${sec.id}`} data-panel={sec.id} hidden={i > 0}>
+              <article class="paper prose site-prose" set:html={sec.html} />
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     <!-- ═════════ ENGINEERING HUB ═════════ -->
     <section class="screen hub" data-screen="engineering" data-mode="engineering">

@@ -47,6 +47,11 @@ body[data-mode="creative"] {
   --shape: var(--white); --shape-o: .1; --shape-acc: var(--red); --shape-acc-o: .4;
   --plate: #b3121e; --plate-edge: #f1e9da;
 }
+body[data-mode="site"] {
+  /* "About this site": black page, near-black panel with a cream edge */
+  --plate: #171717; --plate-edge: #f1e9da; --dot: rgba(241, 233, 218, .12);
+  --shape-acc: var(--white); --shape-acc-o: .25;
+}
 
 * { box-sizing: border-box; min-width: 0; }
 html {
@@ -167,6 +172,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .switch-to::before { content: 'Switch to '; }
 .switch-k { font-family: var(--f-block); background: var(--acc-ink); color: var(--acc); padding: 3px 7px; font-size: 16px; rotate: -8deg; }
 body[data-mode="home"] .logo, body[data-mode="home"] .switch { visibility: hidden; }
+/* "About this site" isn't one of the portfolios: no switch button there */
+body[data-mode="site"] .switch { visibility: hidden; }
 body[data-mode="creative"] .switch { background: var(--white); color: var(--black); }
 body[data-mode="creative"] .switch-k { font-family: var(--f-block); background: var(--black); color: var(--white); }
 
@@ -230,6 +237,11 @@ main { min-height: 100vh; }
   content: ''; position: absolute; left: 6px; top: 50%; width: 14px; height: 22px; translate: 0 -50%;
   background: var(--white); clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
+/* Third option: smaller, so the two portfolios stay the main choice */
+.pick-site { margin-top: 6px; padding: 8px 32px 10px 22px; }
+.pick-site .pick-label { font-size: clamp(26px, 3.2vw, 40px); }
+.pick-site .pick-sub { font-size: 15px; }
+.pick-site.sel .pick-label::before { width: 10px; height: 16px; left: 4px; }
 @keyframes jolt { 0% { translate: -14px 0; } 40% { translate: 6px -3px; } 70% { translate: -2px 1px; } 100% { translate: 0; } }
 
 /* ───────── Hubs ───────── */
@@ -420,6 +432,12 @@ body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
 .prose h2, .prose h3 { font: 32px/1.1 var(--f-display); text-transform: uppercase; margin: 1.4em 0 .4em; }
 .prose a { color: var(--red); font-weight: 600; }
 .prose img { margin: 1em 0; }
+/* "About this site" sections */
+/* not a moving part of its own: it stays inside the panel (and dims with it) */
+.prose.site-prose { view-transition-name: none; }
+.site-prose ul { padding-left: 1.2em; }
+.site-prose li { margin: .35em 0; }
+.site-prose kbd { font: 14px/1 var(--f-block); padding: 4px 7px 3px; background: var(--black); color: var(--white); display: inline-block; transform: skewX(-10deg); min-width: 24px; text-align: center; }
 .gallery { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 22px; }
 .gallery .visual { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; box-shadow: 8px 8px 0 var(--black); }
 body[data-mode="engineering"] .gallery .visual { box-shadow: 8px 8px 0 var(--red); }
@@ -651,9 +669,32 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 ::view-transition-group(hero-box) { animation-duration: .4s; }
 /* the card thumbnail and the big cover have different shapes: crop, don't squash */
 ::view-transition-old(hero-box), ::view-transition-new(hero-box) { width: 100%; height: 100%; object-fit: cover; }
+/* the picture is never blank while it morphs: the new one shows at once and the old fades off it */
+::view-transition-new(hero-box) { animation: none; }
+::view-transition-old(hero-box) { animation: vt-fade .16s linear both; }
 ::view-transition-old(emblem) { animation: none; opacity: 0; }
 ::view-transition-new(emblem) { animation: none; }
 ::view-transition-group(emblem) { animation-duration: .42s; }
+
+/* Stacking while things move. By default the browser stacks moving parts in the order they were
+   found, and parts that only exist on the new screen land on top, which can briefly put things in
+   the wrong order. These layers copy the page's real stacking instead:
+   page < emblem < screen parts < flying card picture < top bar, stamp and key hints */
+::view-transition-group(*) { z-index: 2; }
+::view-transition-group(root) { z-index: 0; }
+::view-transition-group(emblem) { z-index: 1; }
+::view-transition-group(hero-box), ::view-transition-group(zoom) { z-index: 3; }
+::view-transition-group(zoom-cap) { z-index: 4; }
+::view-transition-group(topbar), ::view-transition-group(stamp), ::view-transition-group(keys) { z-index: 10; animation: none; }
+::view-transition-group(logo) { z-index: 10; }
+.topbar { view-transition-name: topbar; }
+.stamp { view-transition-name: stamp; }
+.keys { view-transition-name: keys; }
+/* the top bar, stamp and key hints stay put: the old one fades off while the new one is already there */
+::view-transition-new(topbar), ::view-transition-new(stamp), ::view-transition-new(keys) { animation: none; }
+::view-transition-old(topbar), ::view-transition-old(stamp), ::view-transition-old(keys) { animation: vt-fade .18s linear both; width: auto; height: auto; }
+::view-transition-old(stamp) { inset: auto 0 0 auto; }
+::view-transition-old(keys) { inset: auto auto 0 0; }
 
 @keyframes vt-fade { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
@@ -714,6 +755,14 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 ::view-transition-group(zoom) { animation-duration: .36s; }
 .vt-zoom *, .vt-zoom *::before, .vt-zoom *::after { view-transition-name: none !important; }
 .vt-zoom .vt-hero { view-transition-name: zoom !important; }
+/* the photo's caption box sits in front of the photo's red backing, during the move too */
+.vt-zoom .lightbox[open] .lb-caption { view-transition-name: zoom-cap !important; }
+::view-transition-new(zoom-cap) { animation: none; }
+::view-transition-old(zoom-cap) { animation: vt-fade .16s linear both; }
+/* flying back onto the page: the photo passes under the top bar, stamp and key hints, as the page does */
+.vt-zoom-out .topbar { view-transition-name: topbar !important; }
+.vt-zoom-out .stamp { view-transition-name: stamp !important; }
+.vt-zoom-out .keys { view-transition-name: keys !important; }
 :root:has(.lightbox[open]) .stamp, :root:has(.lightbox[open]) .keys { z-index: 0; }
 
 /* ───────── Loading screen ───────── */

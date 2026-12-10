@@ -25,6 +25,17 @@ const site = defineCollection({
   schema: z.looseObject({}),
 });
 
+// content/about-site.md: the "About this site" page (each "## Heading" becomes a section).
+const aboutSite = defineCollection({
+  loader: glob({ pattern: 'about-site.md', base: './content' }),
+  schema: z.object({
+    title: z.string().default('This Site'),
+    menuLabel: z.string().default('About this site'),
+    menuSub: z.string().default(''),
+    headline: z.string().default(''),
+  }),
+});
+
 // content/engineering/projects/*.md: one file per software/engineering project.
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './content/engineering/projects' }),
@@ -80,4 +91,4 @@ const works = defineCollection({
   }),
 });
 
-export const collections = { site, projects, experience, works };
+export const collections = { site, projects, experience, works, aboutSite };

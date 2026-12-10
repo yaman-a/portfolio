@@ -130,60 +130,97 @@
     el._t = setTimeout(() => el.classList.remove(cls), ms);
   };
 
-  /* ───────── Emblem: a gear (0) that morphs into a camera aperture (1) ───────── */
+  /* ───────── Emblem: a gear (0, Engineering), a camera aperture (1, Creative) or an
+     "info" badge (2, About this site). It morphs straight from any shape to any other. ───────── */
   const Emblem = (() => {
     const el = document.querySelector('.emblem');
     const q = (s) => el.querySelector(s);
     const outer = q('.em-outer'), dots = q('.em-dots'), ring = q('.em-ring'), hub = q('.em-hub');
-    const core = q('.em-core'), code = q('.em-code'), star = q('.em-star'), spin = q('.em-spin');
+    const core = q('.em-core'), code = q('.em-code'), star = q('.em-star'), info = q('.em-info'), spin = q('.em-spin');
     const blades = [...el.querySelectorAll('.em-blades polyline')];
     const rad = (d) => (d * Math.PI) / 180;
-    const P = (r, a) => `${(r * Math.cos(rad(a))).toFixed(2)},${(r * Math.sin(rad(a))).toFixed(2)}`;
+    const P = ([r, a]) => `${(r * Math.cos(rad(a))).toFixed(2)},${(r * Math.sin(rad(a))).toFixed(2)}`;
     const mix = (a, b, t) => a + (b - a) * t;
     const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-    let t = 0, anim = 0;
+    const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
-    function draw(k) {
-      const e = ease(k);
-      // Outer edge: 12 gear teeth (4 points each) flatten into a circle
-      const pts = [];
-      for (let i = 0; i < 12; i++) {
-        const a = i * 30;
-        pts.push(P(mix(37, 46, e), a - 11), P(mix(47, 46, e), a - 6), P(mix(47, 46, e), a + 6), P(mix(37, 46, e), a + 11));
+    // Each shape as plain numbers: [radius, angle] points, sizes and opacities
+    function shape(s) {
+      const g = s === 0, a = s === 1, b = s === 2;
+      return {
+        // Outer edge, 48 points: 12 gear teeth / a circle / a 24-point starburst
+        outer: range(48, (j) => {
+          const i = j >> 2, k = j & 3, deg = i * 30;
+          if (g) return [k === 0 || k === 3 ? 37 : 47, deg + [-11, -6, 6, 11][k]];
+          if (a) return [46, deg + [-11, -6, 6, 11][k]];
+          return [j % 2 ? 39 : 47, j * 7.5 - 11];
+        }),
+        ow: g ? 3 : a ? 4 : 3.5,
+        // Centre, 12 points: a circle / a hexagon / a diamond
+        core: range(12, (i) => {
+          if (g) return [21, i * 30 + 15];
+          if (a) return [i % 2 ? 14.72 : 17, i * 30 + 15];
+          const t = rad(i * 30);
+          return [24 / (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t))), i * 30];
+        }),
+        cw: g ? 0 : 3,
+        hub: g ? 26 : a ? 18 : 31,
+        // Aperture blades sweep out from the centre like an opening iris
+        blades: range(6, (i) => { const d = i * 60 + 15; return a ? [17, d, 44, d + 72] : [17, d, 17, d]; }),
+        bo: a ? 1 : 0,
+        ring: g ? 0 : 1, ringR: b ? 33 : 38,
+        code: g ? 1 : 0, codeS: g ? 1 : .3,
+        star: a ? 1 : 0, starS: a ? 1 : .2, starR: a ? 0 : -90,
+        info: b ? 1 : 0, infoS: b ? 1 : .3,
+        spin: g ? 0 : a ? 120 : 270,
+      };
+    }
+    // Blend two shapes. Parts that fade out go in the first half, parts that fade in in the second.
+    const OPACITY = ['bo', 'ring', 'code', 'star', 'info'];
+    function blend(A, B, e) {
+      const out = {};
+      for (const k in A) {
+        if (Array.isArray(A[k])) out[k] = A[k].map((p, i) => p.map((v, j) => mix(v, B[k][i][j], e)));
+        else if (OPACITY.includes(k) && A[k] !== B[k]) out[k] = mix(A[k], B[k], A[k] > B[k] ? Math.min(1, e * 2.2) : Math.max(0, e * 2 - 1));
+        else out[k] = mix(A[k], B[k], e);
       }
-      const outline = pts.join(' ');
+      return out;
+    }
+    function render(v) {
+      const outline = v.outer.map(P).join(' ');
       outer.setAttribute('points', outline);
-      outer.setAttribute('stroke-width', mix(3, 4, e));
+      outer.setAttribute('stroke-width', v.ow);
       dots.setAttribute('points', outline);
-      // Centre: red circle becomes a hexagon (12 points; odd ones sit on the hex edges)
-      const c = [];
-      for (let i = 0; i < 12; i++) c.push(P(mix(21, i % 2 ? 14.72 : 17, e), i * 30 + 15));
-      core.setAttribute('points', c.join(' '));
-      core.setAttribute('stroke-width', mix(0, 3, e));
-      hub.setAttribute('r', mix(26, 18, e));
-      // Aperture blades sweep out from the centre like an opening iris
-      blades.forEach((b, i) => {
-        const a = i * 60 + 15;
-        b.setAttribute('points', `${P(17, a)} ${P(mix(17, 44, e), a + mix(0, 72, e))}`);
-        b.setAttribute('opacity', Math.min(1, e * 2));
+      core.setAttribute('points', v.core.map(P).join(' '));
+      core.setAttribute('stroke-width', v.cw);
+      hub.setAttribute('r', v.hub);
+      blades.forEach((el, i) => {
+        const [r1, a1, r2, a2] = v.blades[i];
+        el.setAttribute('points', `${P([r1, a1])} ${P([r2, a2])}`);
+        el.setAttribute('opacity', v.bo);
       });
-      ring.setAttribute('opacity', e);
-      code.setAttribute('opacity', Math.max(0, 1 - e * 2.2));
-      code.setAttribute('transform', `scale(${mix(1, .3, e)})`);
-      star.setAttribute('opacity', Math.max(0, e * 2 - 1));
-      star.setAttribute('transform', `scale(${mix(.2, 1, e)}) rotate(${mix(-90, 0, e)})`);
-      spin.style.transform = `rotate(${mix(0, 120, e)}deg)`;
+      ring.setAttribute('opacity', v.ring);
+      ring.setAttribute('r', v.ringR);
+      code.setAttribute('opacity', v.code);
+      code.setAttribute('transform', `scale(${v.codeS})`);
+      star.setAttribute('opacity', v.star);
+      star.setAttribute('transform', `scale(${v.starS}) rotate(${v.starR})`);
+      // the "i" stays upright however far the emblem has turned
+      info.setAttribute('opacity', v.info);
+      info.setAttribute('transform', `rotate(${-v.spin}) scale(${v.infoS})`);
+      spin.style.transform = `rotate(${v.spin}deg)`;
     }
 
+    let now = shape(0), anim = 0;
     function morphTo(target) {
       cancelAnimationFrame(anim);
-      if (reduced) { t = target; draw(t); return; }
-      const from = t, start = performance.now(), dur = 420 * Math.abs(target - from);
-      if (!dur) return;
-      const step = (now) => {
-        const k = Math.min(1, (now - start) / dur);
-        t = from + (target - from) * k;
-        draw(t);
+      const from = now, to = shape(target);
+      if (reduced) { now = to; render(now); return; }
+      const start = performance.now(), dur = 420;
+      const step = (t) => {
+        const k = Math.min(1, (t - start) / dur);
+        now = blend(from, to, ease(k));
+        render(now);
         if (k < 1) anim = requestAnimationFrame(step);
       };
       anim = requestAnimationFrame(step);
@@ -203,19 +240,22 @@
       el.style.opacity = 1;
     }
 
-    draw(0);
-    // A still copy of the emblem at a given state (used by the loading screen)
+    render(now);
+    // A still copy of the emblem in a given shape (used by the loading screen and the secret card)
     function snapshot(v) {
-      draw(v);
+      render(shape(v));
       const copy = el.querySelector('svg').cloneNode(true);
       copy.querySelector('defs').remove();
       copy.querySelector('.em-spin').style.transform = '';
-      draw(t);
+      render(now);
       return copy;
     }
+    const set = (v) => { cancelAnimationFrame(anim); now = shape(v); render(now); };
 
-    return { el, morphTo, place, snapshot, set: (v) => { t = v; draw(v); } };
+    return { el, morphTo, place, snapshot, set };
   })();
+  // Which emblem a screen shows: its portfolio's, or on the title screen the highlighted option's
+  const emblemOf = (mode) => ({ engineering: 0, creative: 1, site: 2 })[mode] ?? sel;
 
   /* ───────── Section stamp in the bottom-right corner ───────── */
   function setStamp(screen) {
@@ -227,7 +267,7 @@
     if (main.dataset.text === text && stamp.dataset.mode === mode) return;
     main.dataset.text = text;
     stamp.dataset.mode = mode;
-    stamp.querySelector('.stamp-sub').textContent = mode;
+    stamp.querySelector('.stamp-sub').textContent = screen.dataset.sub || mode;
     main.replaceChildren(...[...text].map((ch, i) => {
       const c = ch.charCodeAt(0);
       const span = document.createElement('span');
@@ -284,16 +324,19 @@
     hints(next);
     next.classList.toggle('zone-items', !!(card && usingKeys));
     next.classList.toggle('zone-menu', !(card && usingKeys));
+    // Whether the section dims while you're on the menu, decided before the new screen is shown,
+    // so keyboard users see it dimmed from the start (not bright, then dimming)
+    if (next.classList.contains('hub')) next.classList.toggle('has-items', hubParts(next).items.length > 0 || tallPage());
     setStamp(next);
     if (card) {
       if (usingKeys) card.focus({ preventScroll: true });
       reveal(card, hubParts(next).items, 'instant');
-    } else window.scrollTo(0, 0);
+    } else window.scrollTo({ top: 0, behavior: 'instant' });   // straight to the top (the page's smooth scrolling would visibly scroll up mid-transition)
   }
 
   function emblemFor(screen) {
     const mode = screen.dataset.mode;
-    Emblem.morphTo(mode === 'creative' ? 1 : mode === 'engineering' ? 0 : sel);
+    Emblem.morphTo(emblemOf(mode));
   }
 
   async function show(id, first) {
@@ -371,8 +414,11 @@
   addEventListener('resize', () => current && Emblem.place(current));
 
   // Switch button and Q key: jump to the other portfolio
+  // (Only between the two portfolios: the title screen and "About this site" aren't part of it.)
   const flip = () => {
-    location.hash = body.dataset.mode === 'engineering' ? 'creative' : 'engineering';
+    const mode = body.dataset.mode;
+    if (mode !== 'engineering' && mode !== 'creative') return;
+    location.hash = mode === 'engineering' ? 'creative' : 'engineering';
   };
   switchBtn.addEventListener('click', flip);
 
@@ -492,16 +538,17 @@
       zoomFlow(btn, () => { go(); return fig.firstElementChild.firstElementChild; });   // the photo itself flies
     }
     // Only the photo moves in these transitions (.vt-zoom switches off every other shared part)
-    function zoomFlow(from, update) {
+    function zoomFlow(from, update, out) {
       const root = document.documentElement;
       root.classList.add('vt-zoom');
+      root.classList.toggle('vt-zoom-out', !!out);
       from.classList.add('vt-hero');
       const vt = document.startViewTransition(() => {
         from.classList.remove('vt-hero');
         update().classList.add('vt-hero');
       });
       vt.finished.finally(() => {
-        root.classList.remove('vt-zoom');
+        root.classList.remove('vt-zoom', 'vt-zoom-out');
         document.querySelectorAll('.vt-hero').forEach((el) => el.classList.remove('vt-hero'));
       });
     }
@@ -521,7 +568,7 @@
         hints();
       };
       if (!canFlow) return done();
-      zoomFlow(fig.firstElementChild.firstElementChild, () => { done(); return back; });
+      zoomFlow(fig.firstElementChild.firstElementChild, () => { done(); return back; }, true);
     }
     const step = (d) => { if (list.length < 2) return; i = (i + d + list.length) % list.length; fill(d); Sound.play('move'); };
 
@@ -710,6 +757,8 @@
       else if (tallPage()) list.push(['→', 'Read']);
       list.push(['Q', 'Switch'], ['C', 'Title']);
     }
+    // Q only switches between the two portfolios
+    if (body.dataset.mode === 'site') list = list.filter(([k]) => k !== 'Q');
     // Everywhere except inside a panel or the viewer: S Settings and ? Controls
     if (!settingsOpen() && !Viewer.isOpen()) list.push(['S', 'Settings'], ['?', 'Controls']);
     // Shortcut keys off: no letter keys, and Esc instead of C
@@ -1029,7 +1078,7 @@
     function show() {
       showing = true;
       const slot = el.querySelector('.cc-emblem');
-      slot.replaceChildren(Emblem.snapshot(body.dataset.mode === 'creative' ? 1 : 0));
+      slot.replaceChildren(Emblem.snapshot(body.dataset.mode === 'home' ? sel : emblemOf(body.dataset.mode)));
       el.classList.remove('out');
       el.classList.add('show');
       Sound.play('info');
@@ -1133,7 +1182,7 @@
       reelUpdate();
       if (reduced) Preview.stop();
       store('motion', reduced ? 'calm' : 'full');
-      Emblem.set(body.dataset.mode === 'creative' ? 1 : body.dataset.mode === 'engineering' ? 0 : sel);
+      Emblem.set(emblemOf(body.dataset.mode));
     } else if (b.dataset.pref === 'music') {
       Music.set(!Music.on);
       store('music', Music.on ? 'on' : 'off');

@@ -1,7 +1,8 @@
 ---
 title: "Endless Runner w/ Webcam Input (Unihack 2024)"
 summary: "A game involving real-world movement to avoid obstacles"
-year: 2024
+start: "2024-03"
+end: "2024-03"
 tech: ["Godot", "GDScript", "Python"]
 order: 1
 links:

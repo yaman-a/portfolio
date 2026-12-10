@@ -1,7 +1,8 @@
 ---
 title: "2D Maze Exploration Game"
 summary: "A 2D game where you must reach the end of the maze to rescue the cat!"
-year: 2023
+start: "2023-09"
+end: "2023-10"
 tech: ["C++", "SFML"]
 order: 1
 links:

@@ -1,7 +1,8 @@
 ---
 title: "HF Software-Defined Radio Receiver"
 summary: "SDR implemented on the RP2350 microcontroller"
-year: 2026
+start: "2026-10"
+end: "Present"
 tech: ["Raspberry Pi Pico 2 W", "C/C++"]
 order: 1
 ---

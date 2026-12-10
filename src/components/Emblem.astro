@@ -1,6 +1,6 @@
 ---
 // The emblem that travels between screens and morphs between a gear
-// (Engineering) and a camera aperture (Creative). The shapes are drawn and
+// (Engineering), a camera aperture (Creative) and an "info" badge (About this site). The shapes are drawn and
 // animated by src/scripts/app.js (search for "Emblem"); this is just the frame.
 ---
 <div class="emblem" aria-hidden="true">
@@ -25,6 +25,10 @@
         <line x1="3" y1="-11" x2="-3" y2="11" stroke="#0b0b0b" />
       </g>
       <polygon class="em-star" points="0,-8 2.3,-2.5 8,-2.5 3.5,1 5.2,7 0,3.6 -5.2,7 -3.5,1 -8,-2.5 -2.3,-2.5" fill="#fbf8f2" />
+      <g class="em-info" fill="#fbf8f2" stroke="#0b0b0b" stroke-width="1.5" stroke-linejoin="round">
+        <circle cx="0.6" cy="-9.5" r="3.4" />
+        <polygon points="-4.5,-3.5 3.2,-4.4 3.2,8 5.2,8 5.2,11.6 -4.8,11.6 -4.8,8 -1.8,8 -1.8,0 -4.5,0" />
+      </g>
     </g>
   </svg>
 </div>

@@ -1,7 +1,8 @@
 ---
 title: "Real-Time Sobel Edge Detection on FPGA"
 summary: "The Sobel edge detection filter, implemented on a live camera using an FPGA board"
-year: 2026
+start: "2026-10"
+end: "2026-10"
 tech: ["SystemVerilog", "C++", "Vivado", "Verilator", "Basys3 (Artix7)"]
 order: 2
 links:

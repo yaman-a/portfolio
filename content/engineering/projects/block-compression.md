@@ -1,7 +1,8 @@
 ---
 title: "3D Geological Block Compression Tool"
 summary: "A modular lossless compression system for large-scale geological block models"
-year: 2025
+start: "2025-07"
+end: "2025-11"
 tech: ["C++", "Python"]
 order: 1
 ---
