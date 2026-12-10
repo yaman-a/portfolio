@@ -28,7 +28,7 @@ engineering:
   resumePreview: "resume.png"
   skills:                        
     - group: "Languages"
-      items: ["C/C++", "Python", "JavaScript", "Bash", "MATLAB"]
+      items: ["C", "C++", "Python", "JavaScript", "Bash", "MATLAB"]
     - group: "Hardware & HDL"
       items: ["SystemVerilog", "Verilog", "Vivado", "Verilator"]
     - group: "Frameworks"

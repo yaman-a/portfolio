@@ -20,10 +20,9 @@ button at the top or the <kbd>Q</kbd> key.
 
 ## Inspiration
 
-The look and feel for the website is heavily inspired by the menus of the video game *Persona 5*, which involves cut-out lettering, slanted panels, bold red, black and white, and menus that
-snap and wobble as you move through them.
+The look and feel for the website is heavily inspired by the menus of the video game *Persona 5*. Things like cut-out lettering, slanted panels, bold red, black and white, and menus with smooth transitions.
 
-The artwork and animations were made for this site; no game assets (apart from sounds) are used.
+The artwork and animations were made for this site. No game assets (apart from sounds) are used.
 This site is not affiliated with or endorsed by the ©ATLUS, ©SEGA, or any other companies affiliated with the Persona series.
 
 ## How it works
@@ -32,7 +31,7 @@ The whole site is a single page built with [Astro](https://astro.build).
 Each screen slides in place of the last, and shared pieces (titles, pictures, the
 emblem) morph from one screen to the next using the browser's View Transitions.
 
-Projects and works are added to the [Project Repository](https://github.com/yaman-a/portfolio) as markdown files, so adding a new one is a matter of writing a few lines. Photos are resized automatically, and the site is hosted on GitHub Pages.
+Projects and works are added to the [Project Repository](https://github.com/yaman-a/portfolio) as markdown files, so adding a new one is just writing a few lines. Photos are resized automatically, and the site is hosted on GitHub Pages.
 
 ## How to use it
 
