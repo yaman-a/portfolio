@@ -230,12 +230,15 @@
     // (During a View Transition the browser animates the move itself.)
     function place(screen) {
       const slot = screen.querySelector('.emblem-slot');
-      const r = slot && slot.offsetParent ? slot.getBoundingClientRect() : null;
+      const r = slot && slot.getClientRects().length ? slot.getBoundingClientRect() : null;
       if (!r || !r.width) { el.style.opacity = 0; return; }
+      // A slot pinned to the screen (phones: the corner badge) pins the emblem too
+      const pinned = getComputedStyle(slot).position === 'fixed';
+      el.style.position = pinned ? 'fixed' : '';
       // The emblem keeps one size (240px) and is scaled to fit the slot, so moving
       // between screens is a pure transform the GPU can animate on its own.
-      el.style.left = `${r.left + scrollX + (r.width - 240) / 2}px`;
-      el.style.top = `${r.top + scrollY + (r.height - 240) / 2}px`;
+      el.style.left = `${r.left + (pinned ? 0 : scrollX) + (r.width - 240) / 2}px`;
+      el.style.top = `${r.top + (pinned ? 0 : scrollY) + (r.height - 240) / 2}px`;
       el.style.setProperty('--es', (r.width / 240).toFixed(4));
       el.style.opacity = 1;
     }
@@ -1087,41 +1090,86 @@
 
   /* ───────── Background music (identity.music in site.yaml; off until switched on) ─────────
      Loops quietly and fades in and out. It pauses while any video with sound is
-     playing (or the tab is hidden) and comes back afterwards. Browsers only allow
-     sound after a click or key press, so a saved "on" waits for the first one. */
+     playing, and stops at once when the page is hidden (another tab or app, phone
+     locked, browser closed); it comes back when you return. Browsers only allow sound
+     after a tap, click or key press, so a saved "on" starts at the first one, and if a
+     browser refuses to start it (phones after a while in the background), the next tap does.
+     The volume goes through Web Audio, because phones (iPhone especially) ignore an
+     audio element's own volume: fading by that never finished there, so the music kept playing. */
   const Music = (() => {
     const src = body.dataset.music;
     const level = Math.min(1, Math.max(0, Number(body.dataset.musicVolume) || .35));
-    let audio = null, on = false, fade = 0, unlocked = false;
+    let audio = null, ctx = null, gain = null, on = false, unlocked = false, stopTimer = 0, fadeTimer = 0;
     const loud = () => [...document.querySelectorAll('video')].some((v) => !v.paused && !v.muted && v.volume > 0);
-    function ramp(to, done) {
-      clearInterval(fade);
-      const step = (to - audio.volume) / 16;
-      fade = setInterval(() => {
-        const v = audio.volume + step;
-        if ((step >= 0 && v >= to) || (step < 0 && v <= to)) { audio.volume = to; clearInterval(fade); done && done(); }
-        else audio.volume = Math.min(1, Math.max(0, v));
+    const want = () => on && unlocked && !loud() && document.visibilityState === 'visible';
+    function make() {
+      audio = new Audio(src);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.setAttribute('playsinline', '');
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try {
+        ctx = new AC();
+        gain = ctx.createGain();
+        gain.gain.value = 0;
+        ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+      } catch { ctx = gain = null; audio.volume = 0; }
+    }
+    // Volume to `to` over `secs` (Web Audio, or the element's own volume where there's no Web Audio)
+    function fadeTo(to, secs) {
+      clearInterval(fadeTimer);
+      if (gain) {
+        const t = ctx.currentTime, g = gain.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        g.linearRampToValueAtTime(to, t + secs);
+        return;
+      }
+      const from = audio.volume, start = performance.now();
+      fadeTimer = setInterval(() => {
+        const k = Math.min(1, (performance.now() - start) / (secs * 1000));
+        audio.volume = from + (to - from) * k;
+        if (k >= 1) clearInterval(fadeTimer);
       }, 40);
+    }
+    function halt() {   // stop now, no fade
+      clearTimeout(stopTimer);
+      clearInterval(fadeTimer);
+      if (!audio) return;
+      audio.pause();
+      if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.value = 0; } else audio.volume = 0;
     }
     function update() {
       if (!src) return;
-      const want = on && unlocked && !loud() && !document.hidden;
-      if (want) {
-        if (!audio) { audio = new Audio(src); audio.loop = true; audio.volume = 0; }
-        if (audio.paused) audio.play().catch(() => {});
-        ramp(level);
+      if (want()) {
+        clearTimeout(stopTimer);
+        if (!audio) make();
+        if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+        if (audio.paused) {
+          if (gain) { gain.gain.cancelScheduledValues(0); gain.gain.value = 0; } else audio.volume = 0;
+          // refused (no tap yet, or the phone's browser wants a fresh one): the next tap tries again
+          audio.play().then(() => { if (want()) fadeTo(level, .7); else halt(); }).catch(() => {});
+        } else fadeTo(level, .4);
       } else if (audio && !audio.paused) {
-        ramp(0, () => audio.pause());
+        if (document.visibilityState !== 'visible') { halt(); return; }
+        fadeTo(0, .35);
+        clearTimeout(stopTimer);
+        stopTimer = setTimeout(() => { if (!want()) halt(); }, 380);
       }
     }
-    const unlock = () => { if (!unlocked) { unlocked = true; update(); } };
-    addEventListener('pointerdown', unlock, true);
-    addEventListener('keydown', unlock, true);
+    // Taps, clicks and keys are what let a page play sound (on phones a tap counts when the finger lifts)
+    const gesture = () => {
+      unlocked = true;
+      if (on && (!audio || audio.paused || (ctx && ctx.state !== 'running'))) update();
+    };
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, gesture, true);
     // Media events don't bubble, so listen in the capture phase for every <video>
     for (const ev of ['play', 'pause', 'ended', 'volumechange']) document.addEventListener(ev, (e) => { if (e.target.tagName === 'VIDEO') update(); }, true);
     document.addEventListener('visibilitychange', update);
+    addEventListener('pagehide', halt);                                   // leaving or closing the page
+    addEventListener('pageshow', (e) => { if (e.persisted) update(); });  // back again from the browser's cache
     document.addEventListener('media-stopped', update);   // the viewer closed or moved off a video
-    return { set(v) { on = v; update(); }, get on() { return on; }, has: !!src };
+    return { set(v) { on = v; if (!on) { clearTimeout(stopTimer); } update(); }, get on() { return on; }, has: !!src };
   })();
 
   /* ───────── Secret: ↑ ↑ ↓ ↓ ← → ← → B A shows a calling card ───────── */
