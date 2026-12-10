@@ -3,15 +3,26 @@
 // `alt` describes the image for screen readers; without it, `label` is used.
 // Images next to the content files arrive here already imported, and are
 // resized into several widths (the browser downloads the smallest that fits).
+// While a photo loads, a tiny blurred copy of it shows in its place.
+// `crop` = the shape (width / height) of the box the photo is cropped to, if any:
+// the crop keeps the photo's subject in view, or follows `focus` (from the content file).
 import { Image } from 'astro:assets';
-interface Props { src?: any; label: string; alt?: string; kind?: string; class?: string; sizes?: string }
-const { src, label, alt, kind = '', class: cls = '', sizes = '(max-width: 820px) 100vw, 50vw' } = Astro.props;
+import { blurOf, cropOf, focusToPosition } from '../lib/photo';
+interface Props { src?: any; label: string; alt?: string; kind?: string; class?: string; sizes?: string; crop?: number; focus?: string }
+const { src, label, alt, kind = '', class: cls = '', sizes = '(max-width: 820px) 100vw, 50vw', crop, focus } = Astro.props;
 const text = alt || label;
+const file: string | undefined = src && typeof src === 'object' ? src.fsPath : undefined;
+const blur = file ? await blurOf(file) : null;
+const pos = crop ? (focusToPosition(focus) ?? (file ? await cropOf(file, crop) : null)) : null;
+const style = [
+  pos && `object-position:${pos}`,
+  blur && `background:url(${blur}) ${pos || '50% 50%'}/cover no-repeat`,
+].filter(Boolean).join(';') || undefined;
 ---
 {src && typeof src === 'object'
-  ? <Image class={`visual ${cls}`} src={src} alt={text} widths={[480, 800, 1200, 1800].filter((w) => w <= src.width).concat(src.width < 480 ? [src.width] : [])} sizes={sizes} loading="lazy" decoding="async" />
+  ? <Image class={`visual ${cls}`} src={src} alt={text} widths={[480, 800, 1200, 1800].filter((w) => w <= src.width).concat(src.width < 480 ? [src.width] : [])} sizes={sizes} loading="lazy" decoding="async" style={style} />
   : src
-    ? <img class={`visual ${cls}`} src={src} alt={text} loading="lazy" decoding="async" />
+    ? <img class={`visual ${cls}`} src={src} alt={text} loading="lazy" decoding="async" style={focusToPosition(focus) ? `object-position:${focusToPosition(focus)}` : undefined} />
     : <div class={`visual ph ${cls}`} role="img" aria-label={`Placeholder for ${label}`}>
         <span class="ph-tag">Placeholder</span>
         <span class="ph-kind">{kind || 'image'}</span>

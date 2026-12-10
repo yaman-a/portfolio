@@ -159,7 +159,8 @@ One file per project. Each becomes a card on Engineering → Projects and its ow
 | `links` | no | Buttons on the project page (demo, source, paper…). |
 | `cover` | no | Image path, e.g. `"./weather-station/cover.jpg"`. |
 | `coverAlt` | no | What the image shows, for screen readers. |
-| `gallery` | no | More photos, shown below the write-up. Each opens in the full-screen viewer. Path, or `{ src, alt }`. |
+| `coverFocus` | no | Which part of the cover to keep where it's shown cropped (the list thumbnail and the page's cover): `top`, `bottom`, `left`, `right`, `center`, `top left` etc., or two percentages like `"50% 20%"` (left→right, top→bottom). Leave it out and the crop finds the subject by itself. |
+| `gallery` | no | More photos, shown below the write-up, each whole at its own shape. Each opens in the full-screen viewer. Path, or `{ src, alt }`. |
 | `videos` | no | Videos below the photos, shown as stills with a play badge; each plays in the full-screen viewer (like the photos). Each is `{ src, title, poster }`. `src` is a file in `public/` (e.g. `"video/demo.mp4"`) or a YouTube / Vimeo link. `poster` (optional) is an image in `public/` (jpg, png, webp or gif); without one, a file shows its first frame and YouTube shows its own thumbnail. `title` is shown under the still and as the caption. |
 | `order` | no | Projects are sorted by year (newest first), then by `order` within the same year (lowest first). |
 | `draft` | no | `true` hides the project. |
@@ -222,7 +223,8 @@ One file per photo series, film or piece. Each becomes a tile on Creative → Wo
 | `role` | no | e.g. "Director, DP". |
 | `cover` | no | The tile image and the big image on the page. |
 | `coverAlt` | no | Description of the cover. |
-| `gallery` | no | List of photos (path, or `{ src, alt }`). Without it you see 3 placeholders. |
+| `coverFocus` | no | Which part of the cover to keep where it's cropped (the tile and the page's cover). Same values as for projects; leave it out to crop automatically. |
+| `gallery` | no | List of photos (path, or `{ src, alt }`), shown whole at their own shapes. Without it you see 3 placeholders. |
 | `video` | no | The main video: a file in `public/` or a YouTube / Vimeo link. Adds a Watch button and becomes the first video tile; both play it in the viewer. |
 | `videos` | no | More videos, same format as for projects: `{ src, title, poster }`. |
 | `preview` | no | Short clip in `public/video/`, e.g. `"video/short-film.mp4"`. |
@@ -299,8 +301,15 @@ The third option on the title screen. It is only reachable from there (the switc
 | Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/share-[v].png.ts`). Delete any old `public/og.png` |
 | Browser tab icon | `public/favicon.svg` | replace the file |
 
-- **Photos:** upload full-size JPGs or PNGs. Each one is resized into several sizes and converted to WebP when the site is built, so visitors only download what their screen needs. Paths that start with `./` are relative to the `.md` file.
-- **Videos:** keep them small, because visitors download them as they browse. Use H.264 MP4 at 720p, a few MB for the showreel, and 3 to 6 seconds for previews. A `poster` image (a still frame) shows before the showreel loads. GitHub won't accept files over 100 MB.
+- **Photos:** upload JPGs or PNGs. Each one is resized into several sizes and converted to WebP when the site is built, so visitors only download what their screen needs, and a tiny blurred copy shows while each one loads. Paths that start with `./` are relative to the `.md` file.
+- **Cropping:** gallery photos always show whole. Covers are cropped to fit tiles, thumbnails and the page's cover box, keeping the subject in view automatically; set `coverFocus` if it picks the wrong part.
+- **Speed:** judge loading on the live site or with `npm run build` then `npm run preview`. `npm run dev` makes each photo size the first time it's shown, so it's slower and can flash.
+- **Optional, big originals:** `npm run shrink-photos` lists photos over 2400 px; `npm run shrink-photos -- --write` shrinks them to 2400 px in place. This keeps the repo small and builds fast, and removes the location data phones save in photos (anyone can download the originals from a public repo). Commit first so you can undo it.
+- **Videos:** keep them small, because visitors download them as they watch. Use H.264 MP4 at 720p or 1080p, set to start playing before it has fully downloaded ("fast start"). Give every video a `poster`: a JPG or WebP still frame, not a GIF (a GIF is often bigger than the whole video). Long films are better on YouTube or Vimeo (just paste the link as `src`). GitHub won't accept files over 100 MB, and a Pages site should stay under about 1 GB.
+- **Making them** with the free tool [ffmpeg](https://ffmpeg.org) (in a terminal, in the folder with the video):
+  - Compress: `ffmpeg -i original.mov -c:v libx264 -crf 26 -preset slow -vf "scale=-2:1080" -c:a aac -b:a 128k -movflags +faststart public/video/name.mp4` (use `720` for smaller files, a lower `-crf` for higher quality).
+  - Poster (the frame at 2 seconds): `ffmpeg -ss 2 -i public/video/name.mp4 -frames:v 1 -q:v 3 public/video/name.jpg`
+  - Short silent preview for a tile: `ffmpeg -ss 5 -t 4 -i original.mov -an -c:v libx264 -crf 30 -vf "scale=-2:480" -movflags +faststart public/video/name-preview.mp4`
 - Only use photos, music and sounds that you made or have the rights to.
 
 ---

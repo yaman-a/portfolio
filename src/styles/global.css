@@ -438,8 +438,13 @@ body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
 .site-prose ul { padding-left: 1.2em; }
 .site-prose li { margin: .35em 0; }
 .site-prose kbd { font: 14px/1 var(--f-block); padding: 4px 7px 3px; background: var(--black); color: var(--white); display: inline-block; transform: skewX(-10deg); min-width: 24px; text-align: center; }
-.gallery { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 22px; }
-.gallery .visual { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; box-shadow: 8px 8px 0 var(--black); }
+/* Gallery: every photo whole, at its own shape. Photos sit in rows that fill the width
+   (each one's share of a row follows its shape, --r = width / height, set in index.astro);
+   the ::after spacer stops the last row from stretching. */
+.gallery { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 22px; }
+.gallery > li { flex: calc(var(--r, 1.5) * 100) 1 calc(var(--r, 1.5) * 230px); max-width: calc(var(--r, 1.5) * 75svh); }   /* never taller than most of the screen */
+.gallery::after { content: ''; flex: 10000 1 0; }
+.gallery .visual { width: 100%; height: auto; aspect-ratio: var(--r, 1.5); object-fit: cover; box-shadow: 8px 8px 0 var(--black); }
 body[data-mode="engineering"] .gallery .visual { box-shadow: 8px 8px 0 var(--red); }
 /* Project videos */
 .videos { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 28px; }
@@ -891,6 +896,10 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
   .hub .tab { flex: none; }
   /* sideways swipes on a section change tab (app.js), so the browser shouldn't use them */
   .hub-main { touch-action: pan-y pinch-zoom; }
+
+  /* Galleries: smaller rows, so two photos usually share one */
+  .gallery { gap: 18px 14px; }
+  .gallery > li { flex-basis: calc(var(--r, 1.5) * 130px); }
 
   /* Creative: photo tiles in two columns, like a gallery */
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }

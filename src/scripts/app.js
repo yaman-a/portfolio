@@ -500,15 +500,43 @@
       document.dispatchEvent(new Event('media-stopped'));
     }
 
+    // Full-screen versions of photos, fetched (and decoded) ahead of time, so they're ready
+    // before they're shown. Key: the photo's srcset (or src).
+    const big = new Map();
+    function warm(img) {
+      if (!img || img.tagName !== 'IMG') return null;
+      const set = img.getAttribute('srcset'), key = set || img.getAttribute('src');
+      if (!key) return null;
+      if (!big.has(key)) {
+        const pre = new Image();
+        if (set) { pre.sizes = '100vw'; pre.srcset = set; }   // the size the viewer will ask for
+        pre.src = img.getAttribute('src');
+        big.set(key, pre.decode().then(() => pre, () => pre));
+        if (big.size > 40) big.delete(big.keys().next().value);
+      }
+      return big.get(key);
+    }
+    const warmZoom = (btn) => btn && !btn.matches('.zoom-video') && warm(btn.querySelector('img.visual'));
+
     function fill(dir) {
       stopMedia();
       let copy;
       if (list[i].matches('.zoom-video')) copy = player(list[i]);
       else {
-        copy = list[i].querySelector('.visual').cloneNode(true);
+        const shown = list[i].querySelector('.visual');
+        copy = shown.cloneNode(true);
         copy.classList.remove('detail-cover');
         copy.removeAttribute('loading');
-        if (copy.sizes) copy.sizes = '100vw';   // full screen: let the browser pick the biggest size
+        const set = shown.getAttribute?.('srcset');
+        if (set && shown.complete && shown.naturalWidth && shown.currentSrc) {
+          // Start with the copy already on the page (loaded and decoded: no blank moment),
+          // then switch to the sharp full-screen one once it's fully ready
+          copy.removeAttribute('srcset');
+          copy.removeAttribute('sizes');
+          copy.decoding = 'sync';
+          copy.src = shown.currentSrc;
+          warm(shown).then(() => { if (copy.isConnected) { copy.sizes = '100vw'; copy.srcset = set; } });
+        } else if (set) copy.sizes = '100vw';   // not loaded yet: its blurred copy shows until it arrives
       }
       const frame = document.createElement('div');
       frame.className = 'lb-frame';
@@ -526,6 +554,8 @@
       fit();
       if (copy.tagName === 'IMG' && !copy.getAttribute('width') && !copy.complete) copy.addEventListener('load', fit, { once: true });
       count.textContent = `${i + 1} / ${list.length}`;
+      // get the photos on either side ready, so ← → are instant
+      if (list.length > 1) { warmZoom(list[(i + 1) % list.length]); warmZoom(list[(i - 1 + list.length) % list.length]); }
       dlg.classList.toggle('single', list.length < 2);
       if (dir) replay(fig, dir > 0 ? 'slide-next' : 'slide-prev', 350);
     }
@@ -619,6 +649,20 @@
     // ← → also move the highlight to the matching button (one lit button at a time;
     // Enter then presses it again). The button gives a little kick so the press shows.
     const flash = (sel) => { const btn = dlg.querySelector(sel); btn.focus(); replay(btn, 'flash', 320); };
+
+    // Get photos ready before they're needed: a photo you highlight or point at (its full-screen
+    // version), and the page behind a card or tile you highlight or point at (its cover)
+    let warmTimer = 0;
+    function warmFor(el) {
+      const z = el?.closest?.('.zoom');
+      if (z) { warmZoom(z); return; }
+      const a = el?.closest?.('a.card, a.tile');
+      const cover = a && screens.get(a.getAttribute('href').slice(1))?.querySelector('img.detail-cover');
+      if (cover && cover.loading !== 'eager') { cover.loading = 'eager'; cover.decode().catch(() => {}); }
+    }
+    addEventListener('pointerover', (e) => { clearTimeout(warmTimer); const t = e.target; warmTimer = setTimeout(() => warmFor(t), 120); });
+    addEventListener('focusin', (e) => warmFor(e.target));
+
     return {
       isOpen: () => dlg.open,
       many: () => list.length > 1,

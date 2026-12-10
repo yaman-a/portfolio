@@ -15,8 +15,11 @@ gallery:
 order: 1
 ---
 
-Part 2 of my trip back home: Palestine. 
+Part 3 of my trip back home: Syria. 
 ----- 
-A place that shines with hopes and dreams. One that's filled with resilience and courage. One where despite everything, its people never lose sight of who they are.  
-Despite the obvious security warnings and news, Palestine is a place that I always wish I could explore without limits. On my trip I got to explore the old city of Nablus, and the city of Ramallah. I didn't take my camera with me because I didn't want anything happening to it, so all these photos were taken on my phone. Not the best quality, but it gets the job done.  
-One day, when everything settles and fear doesn't loom over us, I'll come back to explore every part of this place.
+Upon entering the city of Damascus, you see the city labelling itself as "The Land of the Martyrs".  
+Syria is a place that embodies the spirit of resilience. Having recently going through civil war and tyranny, you can tell just by being there that
+the Syrian people are recovring and working to rebuild what was once lost.  
+Despite this being my second half, I never got the chance to visit, so this was a brand new experience for me.  
+It was a short visit, and I stayed in Damascus which was booming with business and culture, and I later went to visit the coasts and mountains up north,
+near the city of Latakia.
