@@ -2,7 +2,7 @@
 
 Everything you see on the site comes from plain text files in `content/` plus the media you put in `public/` or next to your content files. You never need to touch `src/` to add content.
 
-**The loop:** run `npm run dev`, open http://localhost:4321, and edit a file. The page reloads when you save. If you make a typo in a field name or leave out a required field, the terminal shows an error naming the file and the field.
+**The loop:** run `npm run dev`, open http://localhost:4321, and edit a file. The page reloads when you save. If you make a typo in a field name or leave out a required field, the terminal shows an error naming the file and the field. Field names must match exactly, capitals included (`coverFocus`, not `coverfocus`).
 
 **Two YAML rules that catch everyone:**
 - Indent with spaces, never tabs, and keep items at the same level lined up.

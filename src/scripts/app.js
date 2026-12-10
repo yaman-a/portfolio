@@ -293,12 +293,16 @@
     const detailParts = (d) => [d.querySelector('.detail-head > .ransom'), d.querySelector('.detail-cover')];
     if (hubOf(to) === from) {
       const [t1, b1] = parts(card(from, to)), [t2, b2] = detailParts(to);
-      out.push([t1, t2, 'hero-title'], [b1, b2, 'hero-box']);
+      // the card / tile itself (its frame and text) steps back behind the picture as it lifts off
+      out.push([t1, t2, 'hero-title'], [b1, b2, 'hero-box'], [card(from, to), null, 'hero-card']);
     } else if (hubOf(from) === to) {
       // Going back: the card / tile is simply there, text and highlight included. Only its
       // picture flies back into place, and only when both ends have one.
-      const b1 = from.querySelector('.detail-cover'), b2 = card(to, from).querySelector('.visual');
+      const link = card(to, from);
+      const b1 = from.querySelector('.detail-cover'), b2 = link.querySelector('.visual');
       if (b1 && b2) out.push([b1, b2, 'hero-box']);
+      // its frame comes up to meet the picture as it lands (not already waiting, with a hole in it)
+      out.push([null, link, 'hero-card']);
     }
     // Title-screen pick  <->  hub title
     const pick = (hub) => document.querySelector(`.home-menu a[href="#${hub.dataset.screen}"]`);
@@ -878,19 +882,26 @@
       const horiz = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
       if (vert) {
         e.preventDefault();
-        // Rows, in reading order: the project's links share a row; everything else (the cover, each
-        // link in the write-up, each gallery photo) is a step of its own, so ↑↓ walk the photos too.
+        // Rows, in reading order: the project's links share a row, and so do the photos (and videos)
+        // that sit side by side on screen; everything else (the cover, each link in the write-up)
+        // is a row of its own.
         const rows = [];
+        const top = (el) => el.getBoundingClientRect().top;
         for (const it of items) {
           const last = rows[rows.length - 1]?.at(-1);
-          const sameRow = last && last.closest('.links') && last.parentElement === it.parentElement;
+          const sameRow = last && (
+            (last.closest('.links') && last.parentElement === it.parentElement) ||
+            (it.closest('.gallery, .videos') && last.closest('.gallery, .videos') === it.closest('.gallery, .videos') && Math.abs(top(last) - top(it)) < 12));
           if (sameRow) rows[rows.length - 1].push(it); else rows.push([it]);
         }
+        // in a row of photos, the one most directly above / below (by the middle of each)
+        const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+        const under = (row, from) => row.reduce((a, b) => (Math.abs(mid(b) - mid(from)) < Math.abs(mid(a) - mid(from)) ? b : a));
         let n = null;
         if (on) {
           const row = rows[rows.findIndex((x) => x.includes(on)) + vert];
-          // a row of links starts from its first link
-          if (row) n = row[0];
+          // a row of links starts from its first link; a row of photos from the one in line with you
+          if (row) n = row[0].closest('.links') ? row[0] : under(row, on);
           // past the last / first: loop round to the other end
           else if (items.length > 1) { focusItem(vert > 0 ? items[0] : items[items.length - 1], items); return; }
         } else {

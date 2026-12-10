@@ -420,10 +420,17 @@ body[data-mode="engineering"] .skill-group .chip { background: var(--red); }
 .back:focus-visible { transform: skewX(-10deg) translateX(-8px); }
 @media (hover: hover) { .back:hover { transform: skewX(-10deg) translateX(-8px); } }
 .detail-head { display: grid; gap: 18px; justify-items: start; }
-.detail-sum { margin: 0; font: 800 italic 24px/1.25 var(--f-menu); }
-.meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; }
+/* Summary and facts sit on their own boxes, so they stay readable wherever the
+   background's diagonal edge runs behind them */
+.detail-sum {
+  margin: 0; font: 800 italic 24px/1.25 var(--f-menu);
+  background: var(--black); color: var(--white); padding: 8px 18px 10px; rotate: -1deg;
+  box-shadow: 6px 6px 0 var(--acc);
+}
+.meta { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; background: var(--white); color: var(--black); padding: 8px 18px 10px; rotate: .8deg; box-shadow: 6px 6px 0 var(--black); }
+body[data-mode="engineering"] .meta { box-shadow: 6px 6px 0 var(--red); }
 .meta div { display: grid; }
-.meta dt { font: 600 15px var(--f-menu); text-transform: uppercase; }
+.meta dt { font: 600 15px var(--f-menu); text-transform: uppercase; color: var(--red); }
 .meta dd { margin: 0; font: 800 20px var(--f-menu); }
 .detail-cover { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; rotate: 1.2deg; box-shadow: 12px 12px 0 var(--acc); }
 .prose { grid-column: 1 / -1; font-size: 18px; }
@@ -606,7 +613,8 @@ body[data-mode="home"] .stamp { display: none; }
   display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: 60vw;
   font: 800 15px/1 var(--f-menu); text-transform: uppercase; color: var(--ink);
 }
-.keys span { display: inline-flex; align-items: center; gap: 6px; }
+/* each hint has a dark backing, so it reads over photos and the light paper when scrolled */
+.keys span { display: inline-flex; align-items: center; gap: 6px; background: var(--black); color: var(--white); padding: 3px 9px 3px 3px; }
 .keys kbd {
   font: inherit; background: var(--ink); color: var(--bg); padding: 4px 7px 3px;
   transform: skewX(-10deg); min-width: 22px; text-align: center;
@@ -677,6 +685,12 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 /* the picture is never blank while it morphs: the new one shows at once and the old fades off it */
 ::view-transition-new(hero-box) { animation: none; }
 ::view-transition-old(hero-box) { animation: vt-fade .16s linear both; }
+/* the card / tile behind the picture: shrinks back and fades as the picture lifts off it,
+   and comes back up just as the picture lands in it */
+::view-transition-old(hero-card) { animation: vt-card-out .18s cubic-bezier(.3, 0, .6, 1) both; }
+::view-transition-new(hero-card) { animation: vt-card-in .24s .1s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes vt-card-out { to { opacity: 0; transform: scale(.86) rotate(-2deg); } }
+@keyframes vt-card-in { from { opacity: 0; transform: scale(.86) rotate(2deg); } }
 ::view-transition-old(emblem) { animation: none; opacity: 0; }
 ::view-transition-new(emblem) { animation: none; }
 ::view-transition-group(emblem) { animation-duration: .42s; }
@@ -684,12 +698,13 @@ body[data-mode="home"] .home-title .ransom { view-transition-name: logo; }
 /* Stacking while things move. By default the browser stacks moving parts in the order they were
    found, and parts that only exist on the new screen land on top, which can briefly put things in
    the wrong order. These layers copy the page's real stacking instead:
-   page < emblem < screen parts < flying card picture < top bar, stamp and key hints */
+   page < emblem < screen parts < card or tile < its flying picture < top bar, stamp and key hints */
 ::view-transition-group(*) { z-index: 2; }
 ::view-transition-group(root) { z-index: 0; }
 ::view-transition-group(emblem) { z-index: 1; }
-::view-transition-group(hero-box), ::view-transition-group(zoom) { z-index: 3; }
-::view-transition-group(zoom-cap) { z-index: 4; }
+::view-transition-group(hero-card) { z-index: 3; }
+::view-transition-group(hero-box), ::view-transition-group(zoom) { z-index: 4; }
+::view-transition-group(zoom-cap) { z-index: 5; }
 ::view-transition-group(topbar), ::view-transition-group(stamp), ::view-transition-group(keys) { z-index: 10; animation: none; }
 ::view-transition-group(logo) { z-index: 10; }
 .topbar { view-transition-name: topbar; }
