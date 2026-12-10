@@ -1,7 +1,8 @@
-// The link-preview picture (og.png, 1200 × 630) shown when the site is shared in
-// chats and social posts. It is drawn when the site is built, from your name in
+// The link-preview picture (share-<code>.png, 1200 × 630) shown when the site is shared
+// in chats and social posts. It is drawn when the site is built, from your name in
 // content/site.yaml, so it always matches. You normally never need to edit this.
-import type { APIRoute } from 'astro';
+// (The <code> part of the name changes with your name: see src/og/version.ts.)
+import type { APIRoute, GetStaticPaths } from 'astro';
 import { getEntry } from 'astro:content';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import opentype from 'opentype.js';
 import sharp from 'sharp';
 import gearSvg from '../og/gear.svg?raw';
 import apertureSvg from '../og/aperture.svg?raw';
+import { shareKey } from '../og/version';
 
 const W = 1200, H = 630;
 const CREAM = '#fbf8f2', BLACK = '#0b0b0b', RED = '#e5202e';
@@ -80,6 +82,11 @@ function letterSvg(l: Letter, x: number, top: number, h: number) {
 const emblem = (svg: string, x: number, y: number, size: number, rot: number) => {
   const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
   return `<g transform="rotate(${rot} ${x + size / 2} ${y + size / 2})" filter="url(#shadow)"><svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="-50 -50 100 100">${inner}</svg></g>`;
+};
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const id = (await getEntry('site', 'identity'))!.data as any;
+  return [{ params: { v: shareKey(String(id.name || 'Portfolio')) } }];
 };
 
 export const GET: APIRoute = async () => {

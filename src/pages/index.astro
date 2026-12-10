@@ -14,6 +14,7 @@ import Backdrop from '../components/Backdrop.astro';
 import Emblem from '../components/Emblem.astro';
 import '../styles/global.css';
 import appJs from '../scripts/app.js?raw';
+import { shareKey } from '../og/version';
 
 const id = (await getEntry('site', 'identity'))!.data as any;
 const eng = (await getEntry('site', 'engineering'))!.data as any;
@@ -78,7 +79,8 @@ const year = new Date().getFullYear();
 // known when the site is built on GitHub Pages or when SITE_URL is set.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const pageUrl = Astro.site ? new URL(base, Astro.site).href : undefined;
-const shareImg = pageUrl ? new URL('og.png', pageUrl).href : 'og.png';
+const shareFile = `share-${shareKey(String(id.name || 'Portfolio'))}.png`;
+const shareImg = pageUrl ? new URL(shareFile, pageUrl).href : shareFile;
 const shareTitle = `${id.name} | Portfolio`;
 // Showreel slot on the Creative side (a placeholder until creative.showreel.src is set; false hides it)
 const reel = cre.showreel === false ? null : (cre.showreel ?? {});
@@ -113,7 +115,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
   <title>{id.name} | Portfolio</title>
   <meta name="claude:search" content="A personal portfolio site styled like a bold game menu, in red, black and white with cut-out lettering and slash transitions. Visitors pick between an engineering portfolio of software projects and experience, and a creative portfolio of photography and film, and switch between them." />
   <meta name="description" content={id.tagline} />
-  <!-- Link previews (the image, og.png at 1200 × 630, is drawn from your name by src/pages/og.png.ts) -->
+  <!-- Link previews (the image, 1200 × 630, is drawn from your name by src/pages/share-[v].png.ts) -->
   <meta name="theme-color" content="#e5202e" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content={shareTitle} />

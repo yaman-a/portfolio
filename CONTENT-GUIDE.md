@@ -296,7 +296,7 @@ The third option on the title screen. It is only reachable from there (the switc
 | Résumé | `public/resume.pdf` | `resume: "resume.pdf"` |
 | Sounds | `public/sounds/` | `"sounds/hover.wav"` |
 | Music | `public/music/` | `"music/theme.mp3"` |
-| Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/og.png.ts`) |
+| Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/share-[v].png.ts`). Delete any old `public/og.png` |
 | Browser tab icon | `public/favicon.svg` | replace the file |
 
 - **Photos:** upload full-size JPGs or PNGs. Each one is resized into several sizes and converted to WebP when the site is built, so visitors only download what their screen needs. Paths that start with `./` are relative to the `.md` file.
