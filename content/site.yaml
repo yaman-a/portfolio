@@ -5,7 +5,7 @@
 
 identity:
   name: "Yaman Ashqar"                 
-  tagline: "FPGA and Camera enthusiast"   
+  tagline: "FPGA and Camera enjoyer"   
   email: "yaman.ashqar05@outlook.com"          
   location: "Adelaide"
   loading: "Take your time"             
@@ -14,13 +14,13 @@ identity:
     - { label: "LinkedIn", url: "https://www.linkedin.com/in/yaman-ashqar/" }
   sounds: { move: "sounds/p5_hover_menu.wav", ok: "sounds/p5_select.wav", back: "sounds/p5_back_menu.wav", switch: "sounds/p5_switch.wav", info: "sounds/p5_info.wav" }
   music: "music/beneaththemask.mp3"
-  musicVolume: 0.35
+  musicVolume: 0.2
 
 engineering:
   menuLabel: "Engineer"
   headline: "Personal + Uni Projects"
   about: |
-    I'm a 5th year Computer Science and Electrical and Electronic Engineering Student at Adelaide University, majoring in AI and Cybersecurity respectively.
+    I'm Computer Science and Electrical and Electronic Engineering Student at Adelaide University, majoring in AI and Cybersecurity respectively.
     
     I have a strong interest in FPGAs and Hardware, Radio Frequencies (RF), Computer Vision and Machine Learning, and a great love for creating and combining all my different interests :)
 
