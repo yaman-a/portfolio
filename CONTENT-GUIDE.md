@@ -36,9 +36,9 @@ This one file holds everything that isn't a project, a work or a job. It has thr
 | `menuLabel` | yes | The big word on the title-screen pick ("Engineer"). |
 | `headline` | yes | Italic line under the "Engineering" title. |
 | `about` | yes | The paragraph on Engineering → About. |
-| `resume` | no | A file in `public/`, e.g. `"resume.pdf"`. Fills the Resumé tab (Download + Open in a new tab) and adds a "Download resumé (PDF)" button to About. Leave `""` and the Resumé tab shows a placeholder. |
-| `resumePreview` | no | A picture of your resumé's first page in `public/`, e.g. `"resume.png"`, shown big and tilted on the Resumé tab. (Export page 1 of the PDF as PNG, about 1200px wide.) Without it you see a placeholder page. |
-| `resumeNote` | no | The short line beside the preview. Default "My resumé, one click away." |
+| `resume` | no | A file in `public/`, e.g. `"resume.pdf"`. Fills the Resume tab (Download + Open in a new tab) and adds a "Download resume (PDF)" button to About. Leave `""` and the Resume tab shows a placeholder. |
+| `resumePreview` | no | A picture of your resume's first page in `public/`, e.g. `"resume.png"`, shown big and tilted on the Resume tab. (Export page 1 of the PDF as PNG, about 1200px wide.) Without it you see a placeholder page. |
+| `resumeUpdated` | no | When you last updated it, `"YYYY-MM"`, e.g. `"2026-12"`. Shows "Last update: December 2026" beside the preview. Leave it out to hide the line. |
 | `skills` | no | Groups on Engineering → Skills. Each group has a `group` name and a list of `items`. |
 
 ### creative
@@ -79,6 +79,7 @@ engineering:
     what you like building, and what kind of work you're looking for.
   resume: "resume.pdf"
   resumePreview: "resume.png"
+  resumeUpdated: "2026-12"
   skills:
     - group: "Languages"
       items: ["Python", "TypeScript", "C++"]
@@ -339,7 +340,7 @@ The third option on the title screen. It is only reachable from there (the switc
 |---|---|---|
 | Project / work photos | Next to the `.md` file, e.g. `content/creative/works/city-nights/01.jpg` | `"./city-nights/01.jpg"` |
 | Showreel and film previews | `public/video/` | `"video/showreel.mp4"` |
-| Resumé | `public/resume.pdf` | `resume: "resume.pdf"` |
+| Resume | `public/resume.pdf` | `resume: "resume.pdf"` |
 | Sounds | `public/sounds/` | `"sounds/hover.wav"` |
 | Music | `public/music/` | `"music/theme.mp3"` |
 | Link-preview image | made for you when the site is built, from `identity.name` | nothing to do (the design is in `src/pages/share-[v].png.ts`). Delete any old `public/og.png` |

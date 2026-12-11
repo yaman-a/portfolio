@@ -1,6 +1,6 @@
 ---
 title: "Free for all Sword Fighting Game"
-summary: "A melee combat game where players must fight until only one stands, built in the ROBLOX Engine"
+summary: "A free for all sword fighting game, made in the ROBLOX engine"
 start: "2017-07"
 end: "2019-03"
 tech: ["Lua 2.0"]
@@ -16,6 +16,25 @@ gallery:
     - { src: "./ffa-game/ffa-game-3.jpg", alt: "This is a desert themed map with building designs inspired by Arabian architecture." }
 ---
 
-- Created a fighting game using the Lua 2.0 Roblox game engine to implement a customisable multiplayer experience.
-- Implemented custom 3D models and meshes using Blender along with the engine library.
-- Utilised the engine's server storage tools to load maps, weapons, and players optimally.
+This is my first project. Between 2017 and 2019 I made a free for all sword fighting game on Roblox. Basically a battle royale but with melee weapons.
+
+## How it works
+
+- All the game logic is scripted in Lua 2.0 on the Roblox engine.
+- Players could customise their swords. I also had plans to add things like auras and maybe kill effects.
+- I made some of my own 3D models and meshes in Blender and brought them into the game.
+- Maps, weapons and players are kept in the engine's server storage and only loaded in when they're needed, so the game ran smoothly.
+
+## The maps
+
+I made a bunch of different maps for it, you can see them in the gallery. The maps were:
+
+- A digital space map, inspired by an episode of *Regular Show*.
+- A ship with players spawning on different levels. This was the biggest map made, because getting a multi-level map to work was tricky (I spent so long on the spawning that the decorations kinda got left behind).
+- A desert map with buildings inspired by Arabian architecture.
+
+I had ideas for other maps too, such as a volcanic map, a sky map, and maybe an underwater map?
+
+## What happened to it
+
+In the end the project got scrapped, and I never properly published it. Roblox kept updating their engine, and every update kept breaking my code, so it became really hard to keep it working.  

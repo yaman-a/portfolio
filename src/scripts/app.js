@@ -282,8 +282,19 @@
       span.textContent = ch === ' ' ? ' ' : ch;
       return span;
     }));
+    fitStamp();
     replay(stamp, 'flip', 800);
   }
+  // A long section name shrinks to fit (on screen at any width; on wide screens, at most
+  // about 42% of the width, so it never runs off the edge or across the page)
+  function fitStamp() {
+    const main = stamp.querySelector('.stamp-main');
+    main.style.fontSize = '';
+    const room = phone.matches ? innerWidth - 40 : innerWidth * .42;
+    const w = main.scrollWidth;
+    if (w > room) main.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(main).fontSize) * room / w)}px`;
+  }
+  addEventListener('resize', () => fitStamp());
 
   /* ───────── Shared elements between two screens ─────────
      Returns pairs [elementOnOldScreen, elementOnNewScreen, name]. Elements

@@ -28,7 +28,7 @@
       end: "2026-11"
 - id: auss
   club: "Adelaide University Space Society"
-  # logo: "./clubs/eeesau-blue.png"
+  logo: "./clubs/auss.png"
   roles:
     - role: "Vice President"
       start: "2026-10"

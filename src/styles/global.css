@@ -361,7 +361,7 @@ body.kb .hub.zone-items .tab[aria-selected="true"] .tab-lock { opacity: 1; trans
 .club-role { margin: 6px 0 2px; font: 800 24px/1.1 var(--f-menu); text-transform: uppercase; }
 .club .links { margin: 16px 0 0; }
 
-/* Resumé: page one, big and tilted, with the buttons beside it */
+/* Resume: page one, big and tilted, with the buttons beside it */
 .resume { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 30px 40px; align-items: center; }
 .resume-sheet { position: relative; max-width: 460px; }
 .resume-page {
@@ -652,6 +652,7 @@ body[data-mode="home"] .emblem { filter: drop-shadow(calc(12px / var(--es, 1)) c
 .stamp {
   position: fixed; right: max(3vw, 12px); bottom: 18px; z-index: 15; pointer-events: none;
   display: grid; justify-items: end; gap: 2px; rotate: -6deg;
+  transform-origin: 0 100%;   /* tilts up from its bottom left corner, so a long name never dips off the bottom */
 }
 .stamp-sub { background: var(--black); color: var(--white); padding: 1px 10px; font: 800 italic 15px var(--f-menu); text-transform: uppercase; }
 .stamp-main { display: flex; font-size: 46px; line-height: 1; text-transform: uppercase; }
@@ -694,6 +695,10 @@ body[data-mode="home"] .keys kbd { background: var(--white); color: var(--black)
 }
 
 .panel.enter > .paper, .flow .panel > .paper { animation: itemIn .35s .05s var(--ease) backwards; }
+/* Resume: the page drops in with a little swing, then its note and buttons follow */
+.panel.enter .resume-sheet, .flow .resume-sheet { animation: sheetIn .45s .04s var(--ease) backwards; }
+.panel.enter .resume-note, .flow .resume-note { animation: itemIn .3s .16s var(--ease) backwards; }
+@keyframes sheetIn { from { opacity: 0; translate: -40px 70px; rotate: -9deg; } 60% { opacity: 1; } }
 
 @keyframes inLeft { from { opacity: 0; transform: translateX(-60px) skewX(8deg); } }
 @keyframes inRight { from { opacity: 0; transform: translateX(80px) skewX(-8deg); } }

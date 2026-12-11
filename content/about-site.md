@@ -13,38 +13,38 @@ headline: "What this is and how it's made."   # PLACEHOLDER
 
 ## What it is
 
-This is my portfolio website!! The gimmick of it is that it has two portfolios in one site. **Engineer** holds my software and electrical engineering projects, experience and skills. **Creator** holds my photography and film work.
+This is my portfolio website!! I wanted to make a fun website that contained my two portfolios. **Engineer** holds my software and electrical engineering projects, experience and skills. **Creator** holds my photography and film work.
 
-Pick one on the title screen, and switch between them at any time with the
+Pick one on the title screen, and switch between them with the
 button at the top or the <kbd>Q</kbd> key.
 
 ## Inspiration
 
-The look and feel for the website is heavily inspired by the menus of the video game *Persona 5*. Things like cut-out lettering, slanted panels, bold red, black and white, and menus with smooth transitions.
+The look and feel for the website is heavily inspired (almost entirely) by the menus from the game *Persona 5*. The game uses a lot of cut-out lettering, slanted panels, bold red, black and white, and menus with smooth transitions (the animations in game are way cooler).
 
-The artwork and animations were made for this site. No game assets (apart from sounds) are used.
+All the artwork and animations were made for this site. No game assets (apart from sounds) are used.
 This site is not affiliated with or endorsed by the ©ATLUS, ©SEGA, or any other companies affiliated with the Persona series.
 
 ## How it works
 
 The whole site is a single page built with [Astro](https://astro.build).
-Each screen slides in place of the last, and shared pieces (titles, pictures, the
-emblem) morph from one screen to the next using the browser's View Transitions.
+Each screen slides in place of the last, and shared elements like titles, pictures, emblem, etc. 
+morph from one screen to the next using the browser's View Transitions.
 
-Projects and works are added to the [Project Repository](https://github.com/yaman-a/portfolio) as markdown files, so adding a new one is just writing a few lines. Photos are resized automatically, and the site is hosted on GitHub Pages.
+Projects, works, and other details are added to the [Project Repository](https://github.com/yaman-a/portfolio) as markdown or yaml files, so editing details is quite simple. Photos are resized automatically, and the site is hosted on GitHub Pages.
 
 ## How to use it
 
 Everything works with a mouse, a touch screen or a keyboard.
 
-- <kbd>↑</kbd> <kbd>↓</kbd> move through menus and lists, <kbd>←</kbd> <kbd>→</kbd> move across.
+- <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> to move through menus and lists.
 - <kbd>Enter</kbd> opens what's highlighted.
 - <kbd>C</kbd> or <kbd>Esc</kbd> goes back.
 - <kbd>Q</kbd> switches between the two portfolios.
 - <kbd>S</kbd> opens Settings (reduce motion, sounds, music, shortcut keys).
-- <kbd>?</kbd> shows every control.
+- <kbd>?</kbd> <kbd>/</kbd> shows every control.
 
-On a phone, swipe left or right to change sections, and tap a photo to see it full size.
+On touchscreens, swipe left or right to change sections, and tap a photo to see it full size.
 
 ## Credits
 

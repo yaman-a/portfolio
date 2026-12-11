@@ -1,6 +1,6 @@
 ---
 title: "Real-Time Sobel Edge Detection on FPGA"
-summary: "The Sobel edge detection filter, implemented on a live camera using an FPGA board"
+summary: "The Sobel edge detection filter on a live camera feed, running on an FPGA"
 start: "2026-10"
 end: "2026-10"
 tech: ["SystemVerilog", "C++", "Vivado", "Verilator", "Basys3 (Artix7)"]
@@ -17,7 +17,19 @@ videos:
   - { src: "video/sobel-fpga/modes.mp4", title: "Showcase of the different modes", poster: "video/sobel-fpga/modes.gif" }
 ---
 
-- Designed a fully pipelined Sobel edge-detection filter in SystemVerilog that processes one pixel per clock cycle.
-- Built a live video system on a Basys3 FPGA that takes camera input, applies the filter and outputs 640x480 video at 60 Hz, with switchable raw, Sobel and side-by-side views.
-- Met timing at 100 MHz using only ~500 LUTs, a small fraction of the chip.
-- Verified each stage with self-checking Verilator testbenches and pixel-exact output comparison, injecting bugs to confirm the tests catch failures, then debugged the system on hardware.
+This project combines two of my favourite things, FPGAs and cameras!
+
+I built a real-time edge detection system on a Basys3 FPGA board. An OV7670 camera feeds in live video, a Sobel filter (written in SystemVerilog) picks out the edges, and the result comes out as 640x480 video at 60 Hz. You can switch between the raw camera feed, the edge view, or both side by side.
+
+## What I'm proud of
+
+- The filter is fully pipelined, so it processes one pixel every clock cycle.
+- It meets timing at 100 MHz and only uses around 500 LUTs, which is a tiny fraction of the chip.
+- Every stage is tested with self-checking Verilator testbenches that compare the output pixel for pixel. I also added bugs on purpose to make sure the tests actually catch them.
+- After that, I debugged the whole system on the real hardware.
+
+## The hardest part
+
+To be honest, the hardest part wasn't the filter, it was the wiring and figuring out how to get data (especially video) from the camera to the board and out to the screen. One of the biggest bugs I had was some pixels constantly flickering in the video. After a lot of digging, it turned out to be a wiring fault. Classic engineering.
+
+The demo videos below show it running live, plus the different modes.

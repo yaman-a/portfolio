@@ -1,6 +1,6 @@
 ---
 title: "Endless Runner w/ Webcam Input (Unihack 2024)"
-summary: "A game involving real-world movement to avoid obstacles"
+summary: "An endless runner with live webcam input"
 start: "2024-03"
 end: "2024-03"
 tech: ["Godot", "GDScript", "Python"]
@@ -14,6 +14,12 @@ videos:
     - { src: "https://www.youtube.com/watch?v=fq7JWJPR7vs", title: "Project Pitch"}
 ---
 
-- Collaborated in a team of 6 to create an endless runner game using Godot game engine and GDScript, featuring randomized object generation for dynamic gameplay.
-- Utilized the MediaPipe ML framework in Python to implement player input detection, tracking movements through the webcam.
-- Integrated the webcam-based input detection with game mechanics to create a cohesive and engaging user experience.
+Made at Unihack 2024 with a team of 6. It's an endless runner with live webcam input. So you have to jump and duck in real life to do so in-game.
+
+## How it works
+
+- The game itself is built in the Godot engine with GDScript, and the obstacles are randomly generated so every run plays out differently.
+- On the Python side, we used Google's MediaPipe framework to track the player's movement through the webcam.
+- Then we hooked that tracking up to the game controls, so when you jump or duck, so does your character.
+
+Check out our pitch video below!

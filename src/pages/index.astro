@@ -84,6 +84,13 @@ const roleEnd = (r: any) => { const e = ym(r.end || r.start); return e ? e.y * 1
 const clubs = (await getCollection('extracurriculars')).sort(
   (a, b) => (a.data.order ?? 999) - (b.data.order ?? 999) || Math.max(...b.data.roles.map(roleEnd)) - Math.max(...a.data.roles.map(roleEnd)),
 );
+// "Last update: December 2026" on the Resume tab, from engineering.resumeUpdated ("YYYY-MM") in site.yaml
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const resumeUpdated = (() => {
+  const v = eng.resumeUpdated instanceof Date ? `${eng.resumeUpdated.getUTCFullYear()}-${eng.resumeUpdated.getUTCMonth() + 1}` : String(eng.resumeUpdated ?? '');
+  const m = v.match(/^(\d{4})-(\d{1,2})/);
+  return m ? `${FULL_MONTHS[Math.min(12, Math.max(1, +m[2])) - 1]} ${m[1]}` : v.trim();
+})();
 const initials = (t: string) => t.split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join('').toUpperCase();
 // Jobs are sorted newest first, using the first 4-digit year in end / start ("Present" counts as newest)
 const yr = (v: string) => (/present/i.test(v) ? 9999 : Number(v.match(/\d{4}/)?.[0] ?? 0));
@@ -257,11 +264,11 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
         <p class="home-ask">Choose your path</p>
         <a class="pick pick-eng" href="#engineering" data-pick>
           <span class="pick-label">{eng.menuLabel}</span>
-          <span class="pick-sub">Software &amp; engineering</span>
+          <span class="pick-sub">Software &amp; Electrical engineering</span>
         </a>
         <a class="pick pick-cre" href="#creative" data-pick>
           <span class="pick-label">{cre.menuLabel}</span>
-          <span class="pick-sub">Photography &amp; film</span>
+          <span class="pick-sub">Photography &amp; filmmaking</span>
         </a>
         {about && aboutSections.length > 0 && (
           <a class="pick pick-site" href="#site" data-pick>
@@ -306,7 +313,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <button role="tab" class="tab" id="tab-eng-experience" aria-controls="panel-eng-experience" data-tab="eng-experience" aria-selected="false">Experience<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-clubs" aria-controls="panel-eng-clubs" data-tab="eng-clubs" aria-selected="false">Extracurriculars<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-skills" aria-controls="panel-eng-skills" data-tab="eng-skills" aria-selected="false">Skills<span class="tab-lock" aria-hidden="true"></span></button>
-          <button role="tab" class="tab" id="tab-eng-resume" aria-controls="panel-eng-resume" data-tab="eng-resume" aria-selected="false">Resumé<span class="tab-lock" aria-hidden="true"></span></button>
+          <button role="tab" class="tab" id="tab-eng-resume" aria-controls="panel-eng-resume" data-tab="eng-resume" aria-selected="false">Resume<span class="tab-lock" aria-hidden="true"></span></button>
           <button role="tab" class="tab" id="tab-eng-about" aria-controls="panel-eng-about" data-tab="eng-about" aria-selected="false">About<span class="tab-lock" aria-hidden="true"></span></button>
         </div>
         <div class="emblem-slot" aria-hidden="true"></div>
@@ -399,14 +406,14 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
             <div class="resume-sheet" aria-hidden="true">
               {eng.resumePreview
                 ? <img class="resume-page" src={eng.resumePreview} alt="" loading="lazy" decoding="async" />
-                : <div class="resume-page resume-ph"><span class="ph-tag">Resumé</span><span class="ph-kind">Placeholder: page one preview</span></div>}
+                : <div class="resume-page resume-ph"><span class="ph-tag">Resume</span><span class="ph-kind">Placeholder: page one preview</span></div>}
             </div>
             <div class="resume-side">
-              <p class="lead resume-note">{eng.resumeNote || 'My resumé, one click away.'}</p>
+              {resumeUpdated && <p class="lead resume-note">Last update: {resumeUpdated}</p>}
               <p class="links">
                 {eng.resume
                   ? <>
-                      <a class="btn" href={eng.resume} download>Download resumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>
+                      <a class="btn" href={eng.resume} download>Download resume{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>
                       <a class="btn ghost" href={eng.resume} target="_blank" rel="noopener">Open in a new tab</a>
                     </>
                   : <span class="resume-missing">PLACEHOLDER: set <code>resume</code> in site.yaml</span>}
@@ -418,7 +425,7 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
           <div class="paper">
             {paras(eng.about).map((lines) => <p class="lead">{lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>)}
             <p class="links">
-              {eng.resume && <a class="btn" href={eng.resume} download>Download resumé{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>}
+              {eng.resume && <a class="btn" href={eng.resume} download>Download resume{/\.pdf$/i.test(eng.resume) && ' (PDF)'}</a>}
               <a class="btn" href={`mailto:${id.email}`}>{id.email}</a>
               {id.links.map((l: any) => <a class="btn ghost" href={l.url}>{l.label}</a>)}
             </p>

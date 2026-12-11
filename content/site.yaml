@@ -26,6 +26,8 @@ engineering:
 
   resume: "resume.pdf"                        # e.g. "resume.pdf" placed in /public
   resumePreview: "resume.png"
+  resumeUpdated: "2026-12"
+  
   skills:                        
     - group: "Languages"
       items: ["C", "C++", "Python", "JavaScript", "Bash", "MATLAB"]
