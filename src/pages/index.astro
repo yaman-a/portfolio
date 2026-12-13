@@ -213,23 +213,23 @@ const photo = (g: any) => (!g ? { src: undefined } : typeof g === 'string' || g.
     <h2 class="settings-title" id="settings-title">Settings</h2>
     <div class="set-row">
       <button class="btn ghost pref" type="button" data-pref="motion" aria-pressed="false" aria-describedby="set-motion">Reduce motion <span class="pref-state" aria-hidden="true">Off</span></button>
-      <p class="set-help" id="set-motion">Turns off page transitions, wobbling highlights and drifting background shapes.</p>
+      <p class="set-help" id="set-motion">Turns off page/text effects and animations.</p>
     </div>
     <div class="set-row">
       <button class="btn ghost pref" type="button" data-pref="shortcuts" aria-pressed="true" aria-describedby="set-keys">Shortcut keys <span class="pref-state" aria-hidden="true">On</span></button>
-      <p class="set-help" id="set-keys">Single-letter keys: <kbd>Q</kbd> switches portfolio, <kbd>C</kbd> goes back. Turn off if you use voice control or a screen reader. Arrow keys and <kbd>Esc</kbd> always work.</p>
+      <p class="set-help" id="set-keys">Enables single-letter keys: <kbd>Q</kbd> switches portfolio, <kbd>C</kbd> goes back. Turn off if you use voice control or a screen reader. Arrow keys and <kbd>Esc</kbd> always work.</p>
     </div>
     <div class="set-row">
       <button class="btn ghost pref" type="button" data-pref="sound" aria-pressed="false" aria-describedby="set-sound">Menu sounds <span class="pref-state" aria-hidden="true">Off</span></button>
-      <p class="set-help" id="set-sound">Short clicks when you move around and pick things.</p>
+      <p class="set-help" id="set-sound">Sound effects for hovering/selecting.</p>
     </div>
     {music && (
       <div class="set-row">
         <button class="btn ghost pref" type="button" data-pref="music" aria-pressed="false" aria-describedby="set-music">Background music <span class="pref-state" aria-hidden="true">Off</span></button>
-        <p class="set-help" id="set-music">Quiet music on a loop. It pauses by itself while a video with sound is playing.</p>
+        <p class="set-help" id="set-music">Plays "Beneath the Mask" in the background. Music pauses by itself while a video with sound is playing or if tab is out of focus.</p>
       </div>
     )}
-    <p class="set-note">Saved on this device. Change them here any time.</p>
+    <p class="set-note">Settings are saved on this device.</p>
     <p class="set-actions">
       <button class="btn set-done" type="button" popovertarget="settings" popovertargetaction="hide">Done</button>
       <button class="btn ghost" type="button" data-open="controls">Keyboard controls</button>
